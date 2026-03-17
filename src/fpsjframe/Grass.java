@@ -64,29 +64,26 @@ public class Grass {
     }
 
     private void moveTowardTarget(Tile[][] grid) {
+        // Check every tick if target is still unclaimed
+        if (grid[targetRow][targetCol].isClaimedByGrass()) {
+            int[] nearest = findNearestUnclaimedTile(grid);
+            if (nearest == null) {
+                energy = 0;
+                dead = true;
+                return;
+            }
+            targetRow = nearest[0];
+            targetCol = nearest[1];
+        }
+
         float targetPx = targetCol * FPSJFrame.TILE_SIZE;
         float targetPy = targetRow * FPSJFrame.TILE_SIZE;
-
         float speed = MOVEMENT_POWER * 0.5f;
-
         float dx = targetPx - px;
         float dy = targetPy - py;
         float dist = (float) Math.sqrt(dx * dx + dy * dy);
 
         if (dist <= speed) {
-            // Arrived — but check if another organism beat us here
-            if (grid[targetRow][targetCol].isClaimedByGrass()) {
-                // Retarget to next nearest unclaimed tile
-                int[] nearest = findNearestUnclaimedTile(grid);
-                if (nearest == null) {
-                    energy = 0;
-                    dead = true;
-                    return;
-                }
-                targetRow = nearest[0];
-                targetCol = nearest[1];
-                return;
-            }
             px = targetPx;
             py = targetPy;
             settled = true;
