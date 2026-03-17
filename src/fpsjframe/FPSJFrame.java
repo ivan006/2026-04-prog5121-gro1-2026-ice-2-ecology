@@ -2,8 +2,8 @@ package fpsjframe;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class FPSJFrame extends JPanel implements Runnable {
 
@@ -24,7 +24,7 @@ public class FPSJFrame extends JPanel implements Runnable {
 
     // The world
     private final Tile[][] grid = new Tile[GRID_ROWS][GRID_COLS];
-    private final List<Grass> grassList = new ArrayList<>();
+    private final List<Grass> grassList = new CopyOnWriteArrayList<>();
 
     public FPSJFrame() {
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
@@ -77,12 +77,9 @@ public class FPSJFrame extends JPanel implements Runnable {
     }
 
     private void tick() {
-        List<Grass> newGrass = new ArrayList<>(grassList);
         for (Grass g : grassList) {
-            g.tick(grid, newGrass);
+            g.tick(grid, grassList);
         }
-        grassList.clear();
-        grassList.addAll(newGrass);
     }
 
     @Override
@@ -121,12 +118,20 @@ public class FPSJFrame extends JPanel implements Runnable {
             frame.setResizable(false);
 
             FPSJFrame sim = new FPSJFrame();
-            frame.add(sim);
+
+            WelcomePanel welcome = new WelcomePanel(() -> {
+                frame.getContentPane().removeAll();
+                frame.getContentPane().add(sim);
+                frame.pack();
+                frame.setLocationRelativeTo(null);
+                frame.revalidate();
+                sim.start();
+            });
+
+            frame.add(welcome);
             frame.pack();
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
-
-            sim.start();
         });
     }
 }
