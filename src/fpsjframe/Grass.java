@@ -79,10 +79,8 @@ public class Grass {
                 // Retarget to next nearest unclaimed tile
                 int[] nearest = findNearestUnclaimedTile(grid);
                 if (nearest == null) {
-                    // Nowhere to go, die quietly
-                    settled = true;
-                    claimedRow = -1;
-                    claimedCol = -1;
+                    energy = 0;
+                    dead = true;
                     return;
                 }
                 targetRow = nearest[0];
@@ -114,10 +112,17 @@ public class Grass {
     }
 
     private void reproduce(Tile[][] grid, List<Grass> grassList) {
-        if (FPSJFrame.gridFull) return;
-        // Don't bother searching if grid is full
+        if (FPSJFrame.gridFull) {
+            energy = 0;
+            dead = true;
+            return;
+        }
         int[] nearest = findNearestUnclaimedTile(grid);
-        if (nearest == null) return;
+        if (nearest == null) {
+            energy = 0;
+            dead = true;
+            return;
+        }
 
         energy = MAX_ENERGY / 2;
 
