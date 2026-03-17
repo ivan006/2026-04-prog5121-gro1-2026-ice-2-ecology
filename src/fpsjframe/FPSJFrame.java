@@ -99,6 +99,7 @@ public class FPSJFrame extends JPanel implements Runnable {
         for (Grass g : grassList) {
             g.tick(grid, grassList);
         }
+        grassList.removeIf(Grass::isDead);
     }
 
     @Override

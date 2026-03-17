@@ -31,6 +31,7 @@ public class Grass {
     private int claimedCol = -1;
 
     private boolean settled = false;
+    private boolean dead = false;
 
     // Attack accumulator: ticks until next energy gain
     private int attackTicksRemaining;
@@ -53,26 +54,41 @@ public class Grass {
     }
 
     public void tick(Tile[][] grid, List<Grass> grassList) {
+        if (dead) return;
         if (!settled) {
             moveTowardTarget(grid);
         } else {
+            if (claimedRow == -1) { dead = true; return; }
             attack(grid, grassList);
         }
     }
 
     private void moveTowardTarget(Tile[][] grid) {
-        // Pixel position of the top-left quadrant anchor of the target tile
         float targetPx = targetCol * FPSJFrame.TILE_SIZE;
         float targetPy = targetRow * FPSJFrame.TILE_SIZE;
 
-        float speed = MOVEMENT_POWER * 0.5f; // pixels per tick
+        float speed = MOVEMENT_POWER * 0.5f;
 
         float dx = targetPx - px;
         float dy = targetPy - py;
         float dist = (float) Math.sqrt(dx * dx + dy * dy);
 
         if (dist <= speed) {
-            // Arrived
+            // Arrived — but check if another organism beat us here
+            if (grid[targetRow][targetCol].isClaimedByGrass()) {
+                // Retarget to next nearest unclaimed tile
+                int[] nearest = findNearestUnclaimedTile(grid);
+                if (nearest == null) {
+                    // Nowhere to go, die quietly
+                    settled = true;
+                    claimedRow = -1;
+                    claimedCol = -1;
+                    return;
+                }
+                targetRow = nearest[0];
+                targetCol = nearest[1];
+                return;
+            }
             px = targetPx;
             py = targetPy;
             settled = true;
@@ -193,6 +209,7 @@ public class Grass {
     }
 
     // Getters
+    public boolean isDead() { return dead; }
     public boolean isSettled() { return settled; }
     public int getClaimedRow() { return claimedRow; }
     public int getClaimedCol() { return claimedCol; }
