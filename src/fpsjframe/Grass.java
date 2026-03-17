@@ -75,9 +75,15 @@ public class Grass {
     }
 
     private void moveTowardTarget(Tile[][] grid) {
+        // Check every tick if there's still somewhere to go within 5 tiles
+        if (findNearestUnclaimedTile(grid, 5) == null) {
+            triggerDeath();
+            return;
+        }
+
         // Check every tick if target is still unclaimed
         if (grid[targetRow][targetCol].isClaimedByGrass()) {
-            int[] nearest = findNearestUnclaimedTile(grid);
+            int[] nearest = findNearestUnclaimedTile(grid, Double.MAX_VALUE);
             if (nearest == null) {
                 energy = 0;
                 triggerDeath();
@@ -120,7 +126,7 @@ public class Grass {
     }
 
     private void reproduce(Tile[][] grid, List<Grass> grassList) {
-        int[] nearest = findNearestUnclaimedTile(grid);
+        int[] nearest = findNearestUnclaimedTile(grid, 5);
         if (nearest == null) return;
 
         energy = MAX_ENERGY / 2;
@@ -128,14 +134,22 @@ public class Grass {
         float offPx = px + FPSJFrame.TILE_SIZE;
         float offPy = py;
 
+        // Only spawn offspring if there's a free tile within 5 of their spawn point
         Grass offspring = new Grass(offPx, offPy, nearest[0], nearest[1]);
         offspring.energy = MAX_ENERGY / 2;
+
+        // Check from offspring's perspective
+        if (offspring.findNearestUnclaimedTile(grid, 5) == null) {
+            offspring.triggerDeath();
+        }
+
         grassList.add(offspring);
     }
 
-    private int[] findNearestUnclaimedTile(Tile[][] grid) {
+    private int[] findNearestUnclaimedTile(Tile[][] grid, double maxDist) {
         int bestRow = -1, bestCol = -1;
         double bestDistSq = Double.MAX_VALUE;
+        double maxDistSq = maxDist * maxDist;
 
         float myRow = py / FPSJFrame.TILE_SIZE;
         float myCol = px / FPSJFrame.TILE_SIZE;
@@ -146,7 +160,7 @@ public class Grass {
                     double dRow = row - myRow;
                     double dCol = col - myCol;
                     double distSq = dRow * dRow + dCol * dCol;
-                    if (distSq < bestDistSq) {
+                    if (distSq <= maxDistSq && distSq < bestDistSq) {
                         bestDistSq = distSq;
                         bestRow = row;
                         bestCol = col;
