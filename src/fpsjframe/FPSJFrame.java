@@ -1,299 +1,132 @@
-
 package fpsjframe;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.KeyEvent;
-import java.awt.event.KeyListener;
-import java.awt.geom.AffineTransform;
+import java.util.ArrayList;
+import java.util.List;
 
-public class FPSJFrame extends JPanel implements KeyListener, Runnable {
-    private final int nScreenWidth = 800;
-    private final int nScreenHeight = 600;
-    private final int nMapWidth = 16;
-    private final int nMapHeight = 16;
-    private final float fFOV = (float) (Math.PI / 4.0);
-    private final float fDepth = 16.0f;
-    private final float fSpeed = 5.0f;
+public class FPSJFrame extends JPanel implements Runnable {
 
-    private float fPlayerX = 1.5f; // Starting position
-    private float fPlayerY = 1.5f;
-    private float fPlayerA = 0.0f;
+    // Grid config
+    public static final int GRID_COLS = 50;
+    public static final int GRID_ROWS = 30;
+    public static final int TILE_SIZE = 32;
 
-    private boolean[] keys = new boolean[4]; // W, A, S, D
-    private String map;
+    // Panel pixel size
+    public static final int WIDTH  = GRID_COLS * TILE_SIZE;
+    public static final int HEIGHT = GRID_ROWS * TILE_SIZE;
 
-    private enum GameState { STARTUP, IN_GAME, CONGRATS }
-    private GameState gameState = GameState.STARTUP;
+    // 60 ticks per second
+    private static final long TICK_NS = 1_000_000_000L / 60;
 
-    // Ending position
-    private final float fEndX = 14.5f;
-    private final float fEndY = 14.5f;
+    private Thread gameThread;
+    private boolean running = false;
+
+    // The world
+    private final Tile[][] grid = new Tile[GRID_ROWS][GRID_COLS];
+    private final List<Grass> grassList = new ArrayList<>();
 
     public FPSJFrame() {
-        setPreferredSize(new Dimension(nScreenWidth, nScreenHeight));
-        setFocusable(true);
-        addKeyListener(this);
-
-        // Create Map with Start (S) and End (E)
-        map = "S.......#.......";
-        map += "#...............";
-        map += "#.......########";
-        map += "#..............#";
-        map += "#......##......#";
-        map += "#......##......#";
-        map += "#..............#";
-        map += "###............#";
-        map += "##.............#";
-        map += "#......####..###";
-        map += "#......#.......#";
-        map += "#......#.......#";
-        map += "#..............#";
-        map += "#......#########";
-        map += "#..............E";
-        map += "################";
+        setPreferredSize(new Dimension(WIDTH, HEIGHT));
+        initGrid();
+        spawnInitialGrass();
     }
 
-    @Override
-    public void paintComponent(Graphics g) {
-        super.paintComponent(g);
-
-        if (gameState == GameState.STARTUP) {
-            drawStartupScreen(g);
-        } else if (gameState == GameState.IN_GAME) {
-            drawGame(g);
-            drawMap(g);
-        } else if (gameState == GameState.CONGRATS) {
-            drawCongratsScreen(g);
-        }
+    private void spawnInitialGrass() {
+        int centerRow = GRID_ROWS / 2;
+        int centerCol = GRID_COLS / 2;
+        float startPx = centerCol * TILE_SIZE;
+        float startPy = centerRow * TILE_SIZE;
+        Grass g = new Grass(startPx, startPy, centerRow, centerCol);
+        grassList.add(g);
     }
 
-    private void drawStartupScreen(Graphics g) {
-        g.setColor(Color.BLACK);
-        g.fillRect(0, 0, nScreenWidth, nScreenHeight);
-        g.setColor(Color.WHITE);
-        g.setFont(new Font("Arial", Font.BOLD, 36));
-        g.drawString("FPS Game", nScreenWidth / 2 - 100, nScreenHeight / 2 - 50);
-        g.setFont(new Font("Arial", Font.PLAIN, 24));
-        g.drawString("Press ENTER to Start", nScreenWidth / 2 - 130, nScreenHeight / 2);
-    }
-
-    private void drawCongratsScreen(Graphics g) {
-        g.setColor(Color.BLACK);
-        g.fillRect(0, 0, nScreenWidth, nScreenHeight);
-        g.setColor(Color.WHITE);
-        g.setFont(new Font("Arial", Font.BOLD, 36));
-        g.drawString("Congratulations!", nScreenWidth / 2 - 150, nScreenHeight / 2 - 50);
-        g.setFont(new Font("Arial", Font.PLAIN, 24));
-        g.drawString("You reached the end!", nScreenWidth / 2 - 120, nScreenHeight / 2);
-        g.drawString("Press enter to exit", nScreenWidth / 2 - 100, nScreenHeight / 2 + 50);
-    }
-
-    private void drawGame(Graphics g) {
-        // Clear screen
-        g.setColor(Color.WHITE);
-        g.fillRect(0, 0, nScreenWidth, nScreenHeight);
-
-        // Draw the map
-        drawMap(g);
-
-        // Draw Player as an Arrow pointing in the direction of movement
-        drawPlayerArrow(g, fPlayerX, fPlayerY, fPlayerA);
-
-        // Perform raycasting for 3D effect
-        for (int x = 0; x < nScreenWidth; x++) {
-            float fRayAngle = (fPlayerA - fFOV / 2.0f) + ((float) x / nScreenWidth) * fFOV;
-            float fStepSize = 0.1f;
-            float fDistanceToWall = 0.0f;
-            boolean bHitWall = false;
-            float fEyeX = (float) Math.sin(fRayAngle);
-            float fEyeY = (float) Math.cos(fRayAngle);
-
-            while (!bHitWall && fDistanceToWall < fDepth) {
-                fDistanceToWall += fStepSize;
-                int nTestX = (int) (fPlayerX + fEyeX * fDistanceToWall);
-                int nTestY = (int) (fPlayerY + fEyeY * fDistanceToWall);
-
-                if (nTestX < 0 || nTestX >= nMapWidth || nTestY < 0 || nTestY >= nMapHeight) {
-                    bHitWall = true;
-                    fDistanceToWall = fDepth;
-                } else {
-                    if (map.charAt(nTestY * nMapWidth + nTestX) == '#') {
-                        bHitWall = true;
-                    }
-                }
-            }
-
-            // Calculate column height and draw
-            int nCeiling = (int) ((nScreenHeight / 2.0) - nScreenHeight / ((float) fDistanceToWall));
-            int nFloor = nScreenHeight - nCeiling;
-
-            for (int y = 0; y < nScreenHeight; y++) {
-                if (y < nCeiling) {
-                    g.setColor(Color.BLACK);
-                } else if (y > nCeiling && y <= nFloor) {
-                    g.setColor(Color.GRAY);
-                } else {
-                    g.setColor(Color.WHITE);
-                }
-                g.drawLine(x, y, x, y);
-            }
-        }
-
-        // Check if player reached the endpoint
-        if (Math.abs(fPlayerX - fEndX) < 0.5 && Math.abs(fPlayerY - fEndY) < 0.5) {
-            gameState = GameState.CONGRATS;
-        }
-    }
-
-    private void drawMap(Graphics g) {
-    int tileSize = 12; // Reduced size of each tile
-    int mapOffsetX = 10; // Offset from the left
-    int mapOffsetY = 10; // Offset from the top
-
-    for (int x = 0; x < nMapWidth; x++) {
-        for (int y = 0; y < nMapHeight; y++) {
-            char tile = map.charAt(y * nMapWidth + x);
-            Color color;
-            switch (tile) {
-                case '#':
-                    color = Color.BLACK;
-                    break;
-                case 'S':
-                    color = Color.GREEN;
-                    break;
-                case 'E':
-                    color = Color.RED;
-                    break;
-                default:
-                    color = Color.WHITE;
-                    break;
-            }
-            g.setColor(color);
-            g.fillRect(mapOffsetX + x * tileSize, mapOffsetY + y * tileSize, tileSize, tileSize); // Draw the tile
-        }
-    }
-
-    // Draw the player's position on the map
-    int playerTileSize = 6; // Size of the player indicator on the map
-    int playerXMap = (int) (fPlayerX);
-    int playerYMap = (int) (fPlayerY);
-    g.setColor(Color.BLUE);
-    g.fillRect(mapOffsetX + playerXMap * tileSize + (tileSize - playerTileSize) / 2,
-               mapOffsetY + playerYMap * tileSize + (tileSize - playerTileSize) / 2,
-               playerTileSize, playerTileSize); // Draw the player indicator
-}
-
-
-
-    private void drawPlayerArrow(Graphics g, float x, float y, float angle) {
-    Graphics2D g2d = (Graphics2D) g;
-    int arrowSize = 20;
-
-    Polygon arrow = new Polygon();
-    arrow.addPoint(0, -arrowSize);
-    arrow.addPoint(-arrowSize / 2, arrowSize / 2);
-    arrow.addPoint(arrowSize / 2, arrowSize / 2);
-
-    AffineTransform transform = new AffineTransform();
-    transform.translate(x * 40 + 20, y * 40 + 20); // Adjust center position
-    transform.rotate(angle);
-
-    Shape transformedArrow = transform.createTransformedShape(arrow);
-    g2d.setColor(Color.BLUE);
-    g2d.fill(transformedArrow);
-}
-
-
-    public void updateGame(float fElapsedTime) {
-        if (keys[0]) { // W key for forward movement
-            float newPlayerX = fPlayerX + (float) Math.sin(fPlayerA) * fSpeed * fElapsedTime;
-            float newPlayerY = fPlayerY + (float) Math.cos(fPlayerA) * fSpeed * fElapsedTime;
-            if (map.charAt((int) (newPlayerY) * nMapWidth + (int) (newPlayerX)) != '#') {
-                fPlayerX = newPlayerX;
-                fPlayerY = newPlayerY;
-            }
-        }
-        if (keys[1]) { // A key for left rotation
-            fPlayerA -= (fSpeed * 0.75f) * fElapsedTime;
-        }
-        if (keys[2]) { // S key for backward movement
-            float newPlayerX = fPlayerX - (float) Math.sin(fPlayerA) * fSpeed * fElapsedTime;
-            float newPlayerY = fPlayerY - (float) Math.cos(fPlayerA) * fSpeed * fElapsedTime;
-            if (map.charAt((int) (newPlayerY) * nMapWidth + (int) (newPlayerX)) != '#') {
-                fPlayerX = newPlayerX;
-                fPlayerY = newPlayerY;
-            }
-        }
-        if (keys[3]) { // D key for right rotation
-            fPlayerA += (fSpeed * 0.75f) * fElapsedTime;
-        }
-    }
-
-    @Override
-    public void keyPressed(KeyEvent e) {
-        if (gameState == GameState.STARTUP && e.getKeyCode() == KeyEvent.VK_ENTER) {
-            gameState = GameState.IN_GAME;
-            new Thread(this).start(); // Start the game loop
-        }
-
-        if (gameState == GameState.IN_GAME) {
-            switch (e.getKeyCode()) {
-                case KeyEvent.VK_W: keys[0] = true; break;
-                case KeyEvent.VK_A: keys[1] = true; break;
-                case KeyEvent.VK_S: keys[2] = true; break;
-                case KeyEvent.VK_D: keys[3] = true; break;
-            }
-        }
-        
-        if (gameState == GameState.CONGRATS && e.getKeyCode() == KeyEvent.VK_ENTER) {
-            System.exit(0);
-        }
-    }
-
-    @Override
-    public void keyReleased(KeyEvent e) {
-        if (gameState == GameState.IN_GAME) {
-            switch (e.getKeyCode()) {
-                case KeyEvent.VK_W: keys[0] = false; break;
-                case KeyEvent.VK_A: keys[1] = false; break;
-                case KeyEvent.VK_S: keys[2] = false; break;
-                case KeyEvent.VK_D: keys[3] = false; break;
+    private void initGrid() {
+        for (int row = 0; row < GRID_ROWS; row++) {
+            for (int col = 0; col < GRID_COLS; col++) {
+                grid[row][col] = new Tile();
             }
         }
     }
 
-    @Override
-    public void keyTyped(KeyEvent e) {}
+    public void start() {
+        running = true;
+        gameThread = new Thread(this);
+        gameThread.start();
+    }
 
     @Override
     public void run() {
         long lastTime = System.nanoTime();
-        double nsPerTick = 1000000000.0 / 60.0; // 60 ticks per second
-        double delta = 0;
-        while (gameState == GameState.IN_GAME) {
+
+        while (running) {
             long now = System.nanoTime();
-            delta += (now - lastTime) / nsPerTick;
-            lastTime = now;
-            while (delta >= 1) {
-                updateGame(1.0f / 60.0f);
-                delta--;
+
+            if (now - lastTime >= TICK_NS) {
+                lastTime = now;
+                tick();
+                repaint();
             }
-            repaint();
+
             try {
-                Thread.sleep(16); // Roughly 60 FPS
+                Thread.sleep(1);
             } catch (InterruptedException e) {
-                e.printStackTrace();
+                Thread.currentThread().interrupt();
             }
         }
     }
 
+    private void tick() {
+        List<Grass> newGrass = new ArrayList<>(grassList);
+        for (Grass g : grassList) {
+            g.tick(grid, newGrass);
+        }
+        grassList.clear();
+        grassList.addAll(newGrass);
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        drawGrid((Graphics2D) g);
+        for (Grass grass : grassList) {
+            grass.draw((Graphics2D) g);
+        }
+    }
+
+    private void drawGrid(Graphics2D g) {
+        for (int row = 0; row < GRID_ROWS; row++) {
+            for (int col = 0; col < GRID_COLS; col++) {
+                int x = col * TILE_SIZE;
+                int y = row * TILE_SIZE;
+
+                g.setColor(new Color(20, 20, 20));
+                g.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+
+                g.setColor(new Color(35, 35, 35));
+                g.drawRect(x, y, TILE_SIZE, TILE_SIZE);
+            }
+        }
+    }
+
+    public Tile getTile(int row, int col) {
+        if (row < 0 || row >= GRID_ROWS || col < 0 || col >= GRID_COLS) return null;
+        return grid[row][col];
+    }
+
     public static void main(String[] args) {
-        JFrame frame = new JFrame("FPS Game");
-        FPSJFrame game = new FPSJFrame();
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.add(game);
-        frame.pack();
-        frame.setVisible(true);
+        SwingUtilities.invokeLater(() -> {
+            JFrame frame = new JFrame("Ecological Simulation");
+            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+            frame.setResizable(false);
+
+            FPSJFrame sim = new FPSJFrame();
+            frame.add(sim);
+            frame.pack();
+            frame.setLocationRelativeTo(null);
+            frame.setVisible(true);
+
+            sim.start();
+        });
     }
 }
