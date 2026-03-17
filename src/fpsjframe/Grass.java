@@ -7,7 +7,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class Grass {
 
     // Stats (set by player before sim starts)
-    public static int ATTACK_POWER  = 5;  // photosynthesis rate (1-10)
+    public static int ATTACK_POWER  = 5;  // attack rate (1-10)
     public static int DEFENSE_POWER = 5;  // shield strength (1-10)
     public static int MOVEMENT_POWER = 5; // travel speed (1-10)
 
@@ -32,8 +32,8 @@ public class Grass {
 
     private boolean settled = false;
 
-    // Photosynthesis accumulator: ticks until next energy gain
-    private int photoTicksRemaining;
+    // Attack accumulator: ticks until next energy gain
+    private int attackTicksRemaining;
 
     // Quadrant offset: top-left quadrant of a tile
     private static final float QUADRANT_OFFSET_X = 0.0f; // left half
@@ -45,12 +45,10 @@ public class Grass {
         this.targetRow = targetRow;
         this.targetCol = targetCol;
         this.shield = DEFENSE_POWER;
-        this.photoTicksRemaining = photoInterval();
+        this.attackTicksRemaining = attackInterval();
     }
 
-    // How many ticks between each energy gain (lower ATTACK_POWER = slower)
-    private int photoInterval() {
-        // ATTACK_POWER 1 = 120 ticks between gains, ATTACK_POWER 10 = 12 ticks
+    private int attackInterval() {
         return (int) (120.0 / ATTACK_POWER);
     }
 
@@ -58,7 +56,7 @@ public class Grass {
         if (!settled) {
             moveTowardTarget(grid);
         } else {
-            photosynthesize(grid, grassList);
+            attack(grid, grassList);
         }
     }
 
@@ -81,16 +79,17 @@ public class Grass {
             claimedRow = targetRow;
             claimedCol = targetCol;
             grid[claimedRow][claimedCol].claimByGrass();
+            FPSJFrame.onTileClaimed();
         } else {
             px += (dx / dist) * speed;
             py += (dy / dist) * speed;
         }
     }
 
-    private void photosynthesize(Tile[][] grid, List<Grass> grassList) {
-        photoTicksRemaining--;
-        if (photoTicksRemaining <= 0) {
-            photoTicksRemaining = photoInterval();
+    private void attack(Tile[][] grid, List<Grass> grassList) {
+        attackTicksRemaining--;
+        if (attackTicksRemaining <= 0) {
+            attackTicksRemaining = attackInterval();
             energy++;
             if (energy >= MAX_ENERGY) {
                 reproduce(grid, grassList);
@@ -99,13 +98,13 @@ public class Grass {
     }
 
     private void reproduce(Tile[][] grid, List<Grass> grassList) {
-        energy = MAX_ENERGY / 2; // parent resets to 50%
-
-        // Find nearest unclaimed tile
+        if (FPSJFrame.gridFull) return;
+        // Don't bother searching if grid is full
         int[] nearest = findNearestUnclaimedTile(grid);
-        if (nearest == null) return; // grid is full
+        if (nearest == null) return;
 
-        // Offspring spawns just beside the parent's pixel position
+        energy = MAX_ENERGY / 2;
+
         float offPx = px + FPSJFrame.TILE_SIZE;
         float offPy = py;
 
@@ -116,17 +115,19 @@ public class Grass {
 
     private int[] findNearestUnclaimedTile(Tile[][] grid) {
         int bestRow = -1, bestCol = -1;
-        double bestDist = Double.MAX_VALUE;
+        double bestDistSq = Double.MAX_VALUE;
+
+        float myRow = py / FPSJFrame.TILE_SIZE;
+        float myCol = px / FPSJFrame.TILE_SIZE;
 
         for (int row = 0; row < FPSJFrame.GRID_ROWS; row++) {
             for (int col = 0; col < FPSJFrame.GRID_COLS; col++) {
                 if (!grid[row][col].isClaimedByGrass()) {
-                    double dist = Math.sqrt(
-                        Math.pow(row - (py / FPSJFrame.TILE_SIZE), 2) +
-                        Math.pow(col - (px / FPSJFrame.TILE_SIZE), 2)
-                    );
-                    if (dist < bestDist) {
-                        bestDist = dist;
+                    double dRow = row - myRow;
+                    double dCol = col - myCol;
+                    double distSq = dRow * dRow + dCol * dCol;
+                    if (distSq < bestDistSq) {
+                        bestDistSq = distSq;
                         bestRow = row;
                         bestCol = col;
                     }
@@ -180,7 +181,7 @@ public class Grass {
         int energyBarY = shieldBarY + barHeight + 1;
         g.setColor(Color.DARK_GRAY);
         g.fillRect(barX, energyBarY, barWidth, barHeight);
-        float energyRatio = energy / (float) MAX_ENERGY;
+        float energyRatio = Math.min(1f, Math.max(0f, energy / (float) MAX_ENERGY));
         Color energyColor = new Color(
             (int) ((1 - energyRatio) * 200),
             (int) (energyRatio * 200),

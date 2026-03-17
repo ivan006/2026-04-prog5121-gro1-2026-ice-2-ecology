@@ -2,6 +2,8 @@ package fpsjframe;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseMotionAdapter;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -25,11 +27,28 @@ public class FPSJFrame extends JPanel implements Runnable {
     // The world
     private final Tile[][] grid = new Tile[GRID_ROWS][GRID_COLS];
     private final List<Grass> grassList = new CopyOnWriteArrayList<>();
+    public static boolean gridFull = false;
+    private static int claimedCount = 0;
+
+    public static void onTileClaimed() {
+        claimedCount++;
+        if (claimedCount >= GRID_ROWS * GRID_COLS) gridFull = true;
+    }
+
+    private int hoverRow = -1;
+    private int hoverCol = -1;
 
     public FPSJFrame() {
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         initGrid();
         spawnInitialGrass();
+        addMouseMotionListener(new MouseMotionAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                hoverRow = e.getY() / TILE_SIZE;
+                hoverCol = e.getX() / TILE_SIZE;
+            }
+        });
     }
 
     private void spawnInitialGrass() {
@@ -87,7 +106,7 @@ public class FPSJFrame extends JPanel implements Runnable {
         super.paintComponent(g);
         drawGrid((Graphics2D) g);
         for (Grass grass : grassList) {
-            grass.draw((Graphics2D) g);
+            grass.draw((Graphics2D) g, hoverRow, hoverCol);
         }
     }
 
