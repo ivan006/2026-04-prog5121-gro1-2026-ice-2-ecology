@@ -213,26 +213,27 @@ public class Grass {
 
     private void drawBars(Graphics2D g, int x, int y) {
 
-        int barWidth = FPSJFrame.TILE_SIZE / 2 + 4; // wider
-        int barHeight = 6; // thicker bars
-        int barX = x + 1;
+        int barWidth = FPSJFrame.TILE_SIZE - 6; // wide bar
+        int barHeight = 3;
 
-        // move bars slightly higher so they don't overlap grass
-        int shieldBarY = y - 14;
+        int centerX = x + FPSJFrame.TILE_SIZE / 2;
+        int barX = centerX - barWidth / 2; // center the bar
+
+        int shieldBarY = y - 10;
 
         // Shield bar
-        g.setColor(new Color(40, 40, 40));
-        g.fillRoundRect(barX, shieldBarY, barWidth, barHeight, 4, 4);
+        g.setColor(Color.DARK_GRAY);
+        g.fillRect(barX, shieldBarY, barWidth, barHeight);
 
-        g.setColor(new Color(90, 170, 255));
+        g.setColor(new Color(80, 160, 255));
         int shieldFill = (int) ((shield / (float) DEFENSE_POWER) * barWidth);
-        g.fillRoundRect(barX, shieldBarY, shieldFill, barHeight, 4, 4);
+        g.fillRect(barX, shieldBarY, shieldFill, barHeight);
 
         // Energy bar
-        int energyBarY = shieldBarY + barHeight + 3;
+        int energyBarY = shieldBarY + barHeight + 2;
 
-        g.setColor(new Color(40, 40, 40));
-        g.fillRoundRect(barX, energyBarY, barWidth, barHeight, 4, 4);
+        g.setColor(Color.DARK_GRAY);
+        g.fillRect(barX, energyBarY, barWidth, barHeight);
 
         float energyRatio = Math.min(1f, Math.max(0f, energy / (float) MAX_ENERGY));
 
@@ -242,7 +243,7 @@ public class Grass {
                 0);
 
         g.setColor(energyColor);
-        g.fillRoundRect(barX, energyBarY, (int) (energyRatio * barWidth), barHeight, 4, 4);
+        g.fillRect(barX, energyBarY, (int) (energyRatio * barWidth), barHeight);
     }
 
     // Getters
