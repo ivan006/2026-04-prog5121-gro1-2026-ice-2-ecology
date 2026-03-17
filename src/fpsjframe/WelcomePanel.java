@@ -38,32 +38,32 @@ public class WelcomePanel extends JPanel {
         gbc.insets = new Insets(0, 16, 24, 16);
         add(subtitle, gbc);
 
-        // --- ATTACK POWER ---
+        // --- ATTACK RATE ---
         attackSlider = new JSlider(1, 10, 5);
         gbc.gridy = 2;
         gbc.insets = new Insets(8, 16, 0, 16);
         add(makeSliderBlock(
-            "Photosynthesis Rate",
-            "How quickly each grass absorbs sunlight to gain energy. " +
+            "Attack Rate",
+            "How aggressively grass attacks available sunlight to gain energy. " +
             "Higher values mean faster energy gain and faster reproduction.",
             attackSlider
         ), gbc);
 
-        // --- DEFENSE POWER ---
+        // --- DEFENCE RATE ---
         defenseSlider = new JSlider(1, 10, 5);
         gbc.gridy = 3;
         add(makeSliderBlock(
-            "Defense Power",
+            "Defence Rate",
             "The shield strength protecting each energy unit. " +
             "Higher values mean more resilience against herbivore attacks (used in a future update).",
             defenseSlider
         ), gbc);
 
-        // --- MOVEMENT POWER ---
+        // --- MOVEMENT RATE ---
         movementSlider = new JSlider(1, 10, 5);
         gbc.gridy = 4;
         add(makeSliderBlock(
-            "Growth Speed",
+            "Movement Rate",
             "How quickly grass spreads to unclaimed tiles after reproducing. " +
             "Think of it as the rate at which shoots grow toward available sunlight.",
             movementSlider

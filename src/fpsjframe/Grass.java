@@ -2,6 +2,7 @@ package fpsjframe;
 
 import java.awt.*;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class Grass {
 
