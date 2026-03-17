@@ -15,10 +15,10 @@ public class Hud {
         long elapsed = System.currentTimeMillis() - startTimeMs;
         long seconds = (elapsed / 1000) % 60;
         long minutes = (elapsed / 60000) % 60;
-        long hours   = elapsed / 3600000;
+        long hours = elapsed / 3600000;
 
         String time = String.format("%02d:%02d:%02d", hours, minutes, seconds);
-        String pop  = "Grass: " + population;
+        String pop = "Grass: " + population;
 
         int padX = 16, padY = 14;
         int boxW = 240, boxH = 80;

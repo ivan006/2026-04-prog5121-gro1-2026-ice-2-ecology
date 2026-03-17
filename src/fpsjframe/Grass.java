@@ -8,15 +8,16 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class Grass {
 
     // Stats (set by player before sim starts)
-    public static int ATTACK_POWER  = 5;  // attack rate (1-10)
-    public static int DEFENSE_POWER = 5;  // shield strength (1-10)
+    public static int ATTACK_POWER = 5; // attack rate (1-10)
+    public static int DEFENSE_POWER = 5; // shield strength (1-10)
     public static int MOVEMENT_POWER = 5; // travel speed (1-10)
 
     // Energy
     private static final int MAX_ENERGY = 20;
     private int energy = MAX_ENERGY / 2; // start at 50%
 
-    // Shield - each energy unit has a shield, this tracks current shield on the "top" unit
+    // Shield - each energy unit has a shield, this tracks current shield on the
+    // "top" unit
     private int shield;
 
     // Position in pixels (smooth movement)
@@ -58,13 +59,17 @@ public class Grass {
 
     public void tick(Tile[][] grid, List<Grass> grassList) {
         if (dead) {
-            if (fadeTicksRemaining > 0) fadeTicksRemaining--;
+            if (fadeTicksRemaining > 0)
+                fadeTicksRemaining--;
             return;
         }
         if (!settled) {
             moveTowardTarget(grid);
         } else {
-            if (claimedRow == -1) { triggerDeath(); return; }
+            if (claimedRow == -1) {
+                triggerDeath();
+                return;
+            }
             attack(grid, grassList);
         }
     }
@@ -127,7 +132,8 @@ public class Grass {
 
     private void reproduce(Tile[][] grid, List<Grass> grassList) {
         int[] nearest = findNearestUnclaimedTile(grid, 5);
-        if (nearest == null) return;
+        if (nearest == null)
+            return;
 
         energy = MAX_ENERGY / 2;
 
@@ -169,7 +175,7 @@ public class Grass {
             }
         }
 
-        return (bestRow == -1) ? null : new int[]{bestRow, bestCol};
+        return (bestRow == -1) ? null : new int[] { bestRow, bestCol };
     }
 
     public void draw(Graphics2D g, int hoverRow, int hoverCol) {
@@ -186,7 +192,8 @@ public class Grass {
         drawTuft(g, drawX + half / 2, drawY + half);
 
         boolean hovered = settled && claimedRow == hoverRow && claimedCol == hoverCol;
-        if (hovered && !dead) drawBars(g, drawX, drawY);
+        if (hovered && !dead)
+            drawBars(g, drawX, drawY);
 
         g.setComposite(original);
     }
@@ -198,7 +205,7 @@ public class Grass {
         // Three blades: left, center, right
         int bladeLen = FPSJFrame.TILE_SIZE / 3;
         g.drawLine(cx, baseY, cx - 4, baseY - bladeLen);
-        g.drawLine(cx, baseY, cx,     baseY - bladeLen - 2);
+        g.drawLine(cx, baseY, cx, baseY - bladeLen - 2);
         g.drawLine(cx, baseY, cx + 4, baseY - bladeLen);
 
         g.setStroke(new BasicStroke(1));
@@ -223,17 +230,27 @@ public class Grass {
         g.fillRect(barX, energyBarY, barWidth, barHeight);
         float energyRatio = Math.min(1f, Math.max(0f, energy / (float) MAX_ENERGY));
         Color energyColor = new Color(
-            (int) ((1 - energyRatio) * 200),
-            (int) (energyRatio * 200),
-            0
-        );
+                (int) ((1 - energyRatio) * 200),
+                (int) (energyRatio * 200),
+                0);
         g.setColor(energyColor);
         g.fillRect(barX, energyBarY, (int) (energyRatio * barWidth), barHeight);
     }
 
     // Getters
-    public boolean isDead() { return dead && fadeTicksRemaining <= 0; }
-    public boolean isSettled() { return settled; }
-    public int getClaimedRow() { return claimedRow; }
-    public int getClaimedCol() { return claimedCol; }
+    public boolean isDead() {
+        return dead && fadeTicksRemaining <= 0;
+    }
+
+    public boolean isSettled() {
+        return settled;
+    }
+
+    public int getClaimedRow() {
+        return claimedRow;
+    }
+
+    public int getClaimedCol() {
+        return claimedCol;
+    }
 }

@@ -88,8 +88,8 @@ public class WelcomePanel extends JPanel {
         startButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
         startButton.addActionListener(e -> {
-            Grass.ATTACK_POWER   = attackSlider.getValue();
-            Grass.DEFENSE_POWER  = defenseSlider.getValue();
+            Grass.ATTACK_POWER = attackSlider.getValue();
+            Grass.DEFENSE_POWER = defenseSlider.getValue();
             Grass.MOVEMENT_POWER = movementSlider.getValue();
             onStart.run();
         });
@@ -105,8 +105,7 @@ public class WelcomePanel extends JPanel {
         block.setBackground(new Color(25, 25, 25));
         block.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(60, 60, 60)),
-                BorderFactory.createEmptyBorder(12, 16, 12, 16)
-        ));
+                BorderFactory.createEmptyBorder(12, 16, 12, 16)));
         block.setLayout(new BorderLayout(0, 6));
 
         JPanel topRow = new JPanel(new BorderLayout());
@@ -120,9 +119,7 @@ public class WelcomePanel extends JPanel {
         valueLabel.setFont(new Font("Monospaced", Font.BOLD, 18));
         valueLabel.setForeground(Color.WHITE);
 
-        slider.addChangeListener(e ->
-                valueLabel.setText(String.valueOf(slider.getValue()))
-        );
+        slider.addChangeListener(e -> valueLabel.setText(String.valueOf(slider.getValue())));
 
         topRow.add(nameLabel, BorderLayout.WEST);
         topRow.add(valueLabel, BorderLayout.EAST);

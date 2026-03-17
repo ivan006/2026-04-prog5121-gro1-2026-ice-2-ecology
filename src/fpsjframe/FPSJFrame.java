@@ -15,7 +15,7 @@ public class FPSJFrame extends JPanel implements Runnable {
     public static final int TILE_SIZE = 32;
 
     // Panel pixel size
-    public static final int WIDTH  = GRID_COLS * TILE_SIZE;
+    public static final int WIDTH = GRID_COLS * TILE_SIZE;
     public static final int HEIGHT = GRID_ROWS * TILE_SIZE;
 
     // 60 ticks per second
@@ -32,7 +32,8 @@ public class FPSJFrame extends JPanel implements Runnable {
 
     public static void onTileClaimed() {
         claimedCount++;
-        if (claimedCount >= GRID_ROWS * GRID_COLS) gridFull = true;
+        if (claimedCount >= GRID_ROWS * GRID_COLS)
+            gridFull = true;
     }
 
     private int hoverRow = -1;
@@ -112,7 +113,8 @@ public class FPSJFrame extends JPanel implements Runnable {
         for (Grass grass : grassList) {
             grass.draw((Graphics2D) g, hoverRow, hoverCol);
         }
-        if (hud != null) hud.draw((Graphics2D) g, grassList.size(), WIDTH);
+        if (hud != null)
+            hud.draw((Graphics2D) g, grassList.size(), WIDTH);
     }
 
     private void drawGrid(Graphics2D g) {
@@ -131,7 +133,8 @@ public class FPSJFrame extends JPanel implements Runnable {
     }
 
     public Tile getTile(int row, int col) {
-        if (row < 0 || row >= GRID_ROWS || col < 0 || col >= GRID_COLS) return null;
+        if (row < 0 || row >= GRID_ROWS || col < 0 || col >= GRID_COLS)
+            return null;
         return grid[row][col];
     }
 
