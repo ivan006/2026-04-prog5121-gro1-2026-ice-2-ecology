@@ -15,68 +15,78 @@ public class WelcomePanel extends JPanel {
         setLayout(new GridBagLayout());
 
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(8, 16, 8, 16);
+        gbc.insets = new Insets(10, 18, 10, 18);
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.gridx = 0;
         gbc.gridwidth = 2;
 
         // Title
         JLabel title = new JLabel("Ecological Simulation");
-        title.setFont(new Font("Monospaced", Font.BOLD, 28));
-        title.setForeground(new Color(60, 200, 60));
+        title.setFont(new Font("Monospaced", Font.BOLD, 36));
+        title.setForeground(new Color(60, 220, 60));
         title.setHorizontalAlignment(SwingConstants.CENTER);
         gbc.gridy = 0;
-        gbc.insets = new Insets(32, 16, 4, 16);
+        gbc.insets = new Insets(40, 18, 8, 18);
         add(title, gbc);
 
         // Subtitle
-        JLabel subtitle = new JLabel("Configure your simulation before it begins.");
-        subtitle.setFont(new Font("Monospaced", Font.PLAIN, 13));
-        subtitle.setForeground(new Color(130, 130, 130));
+        JLabel subtitle = new JLabel("Configure grass. Herbivores later.");
+        subtitle.setFont(new Font("Monospaced", Font.PLAIN, 18));
+        subtitle.setForeground(new Color(180, 180, 180));
         subtitle.setHorizontalAlignment(SwingConstants.CENTER);
         gbc.gridy = 1;
-        gbc.insets = new Insets(0, 16, 24, 16);
+        gbc.insets = new Insets(0, 18, 28, 18);
         add(subtitle, gbc);
 
-        // --- ATTACK RATE ---
-        attackSlider = new JSlider(1, 10, 5);
+        // Grass header
+        JLabel grassHeader = new JLabel("Grass Settings");
+        grassHeader.setFont(new Font("Monospaced", Font.BOLD, 24));
+        grassHeader.setForeground(new Color(80, 240, 80));
+        grassHeader.setHorizontalAlignment(SwingConstants.CENTER);
         gbc.gridy = 2;
-        gbc.insets = new Insets(8, 16, 0, 16);
-        add(makeSliderBlock(
-            "Attack Rate",
-            "How aggressively grass attacks available sunlight to gain energy. " +
-            "Higher values mean faster energy gain and faster reproduction.",
-            attackSlider
-        ), gbc);
+        gbc.insets = new Insets(10, 18, 16, 18);
+        add(grassHeader, gbc);
 
-        // --- DEFENCE RATE ---
-        defenseSlider = new JSlider(1, 10, 5);
+        // Attack
+        attackSlider = new JSlider(1, 10, 5);
         gbc.gridy = 3;
-        add(makeSliderBlock(
-            "Defence Rate",
-            "The shield strength protecting each energy unit. " +
-            "Higher values mean more resilience against herbivore attacks (used in a future update).",
-            defenseSlider
-        ), gbc);
+        add(makeSliderBlock("Attack", "Sunlight capture rate", attackSlider), gbc);
 
-        // --- MOVEMENT RATE ---
-        movementSlider = new JSlider(1, 10, 5);
+        // Defense
+        defenseSlider = new JSlider(1, 10, 5);
         gbc.gridy = 4;
-        add(makeSliderBlock(
-            "Movement Rate",
-            "How quickly grass spreads to unclaimed tiles after reproducing. " +
-            "Think of it as the rate at which shoots grow toward available sunlight.",
-            movementSlider
-        ), gbc);
+        add(makeSliderBlock("Defense", "Resist herbivore damage", defenseSlider), gbc);
+
+        // Spread
+        movementSlider = new JSlider(1, 10, 5);
+        gbc.gridy = 5;
+        add(makeSliderBlock("Spread", "Growth expansion speed", movementSlider), gbc);
+
+        // Herbivore placeholder
+        JLabel herbHeader = new JLabel("Herbivores (Coming Soon)");
+        herbHeader.setFont(new Font("Monospaced", Font.BOLD, 24));
+        herbHeader.setForeground(new Color(220, 200, 80));
+        herbHeader.setHorizontalAlignment(SwingConstants.CENTER);
+        gbc.gridy = 6;
+        gbc.insets = new Insets(30, 18, 8, 18);
+        add(herbHeader, gbc);
+
+        JLabel herbDesc = new JLabel("Grazing, speed, survival");
+        herbDesc.setFont(new Font("Monospaced", Font.PLAIN, 18));
+        herbDesc.setForeground(new Color(170, 170, 170));
+        herbDesc.setHorizontalAlignment(SwingConstants.CENTER);
+        gbc.gridy = 7;
+        add(herbDesc, gbc);
 
         // Start button
         startButton = new JButton("Begin Simulation");
-        startButton.setFont(new Font("Monospaced", Font.BOLD, 15));
-        startButton.setBackground(new Color(30, 100, 30));
+        startButton.setFont(new Font("Monospaced", Font.BOLD, 20));
+        startButton.setBackground(new Color(30, 120, 30));
         startButton.setForeground(Color.WHITE);
         startButton.setFocusPainted(false);
-        startButton.setBorder(BorderFactory.createEmptyBorder(10, 24, 10, 24));
+        startButton.setBorder(BorderFactory.createEmptyBorder(14, 30, 14, 30));
         startButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
         startButton.addActionListener(e -> {
             Grass.ATTACK_POWER   = attackSlider.getValue();
             Grass.DEFENSE_POWER  = defenseSlider.getValue();
@@ -84,52 +94,48 @@ public class WelcomePanel extends JPanel {
             onStart.run();
         });
 
-        gbc.gridy = 5;
-        gbc.insets = new Insets(24, 80, 32, 80);
+        gbc.gridy = 8;
+        gbc.insets = new Insets(28, 90, 40, 90);
         add(startButton, gbc);
     }
 
     private JPanel makeSliderBlock(String name, String description, JSlider slider) {
+
         JPanel block = new JPanel();
         block.setBackground(new Color(25, 25, 25));
         block.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(50, 50, 50)),
-            BorderFactory.createEmptyBorder(10, 14, 10, 14)
+                BorderFactory.createLineBorder(new Color(60, 60, 60)),
+                BorderFactory.createEmptyBorder(12, 16, 12, 16)
         ));
         block.setLayout(new BorderLayout(0, 6));
 
-        // Name + value label row
         JPanel topRow = new JPanel(new BorderLayout());
         topRow.setBackground(new Color(25, 25, 25));
 
         JLabel nameLabel = new JLabel(name);
-        nameLabel.setFont(new Font("Monospaced", Font.BOLD, 14));
-        nameLabel.setForeground(new Color(60, 200, 60));
+        nameLabel.setFont(new Font("Monospaced", Font.BOLD, 18));
+        nameLabel.setForeground(new Color(80, 240, 80));
 
         JLabel valueLabel = new JLabel(String.valueOf(slider.getValue()));
-        valueLabel.setFont(new Font("Monospaced", Font.BOLD, 14));
+        valueLabel.setFont(new Font("Monospaced", Font.BOLD, 18));
         valueLabel.setForeground(Color.WHITE);
-        valueLabel.setHorizontalAlignment(SwingConstants.RIGHT);
 
-        slider.addChangeListener(e -> valueLabel.setText(String.valueOf(slider.getValue())));
+        slider.addChangeListener(e ->
+                valueLabel.setText(String.valueOf(slider.getValue()))
+        );
 
         topRow.add(nameLabel, BorderLayout.WEST);
         topRow.add(valueLabel, BorderLayout.EAST);
 
-        // Description
-        JLabel desc = new JLabel("<html><body style='width:340px'>" + description + "</body></html>");
-        desc.setFont(new Font("Monospaced", Font.PLAIN, 11));
-        desc.setForeground(new Color(130, 130, 130));
+        JLabel desc = new JLabel(description);
+        desc.setFont(new Font("Monospaced", Font.PLAIN, 16));
+        desc.setForeground(new Color(180, 180, 180));
 
-        // Style slider
         slider.setBackground(new Color(25, 25, 25));
-        slider.setForeground(Color.WHITE);
-        slider.setPaintTicks(true);
-        slider.setMajorTickSpacing(1);
-        slider.setPaintLabels(false);
+        slider.setPaintTicks(false);
 
         block.add(topRow, BorderLayout.NORTH);
-        block.add(desc,   BorderLayout.CENTER);
+        block.add(desc, BorderLayout.CENTER);
         block.add(slider, BorderLayout.SOUTH);
 
         return block;
