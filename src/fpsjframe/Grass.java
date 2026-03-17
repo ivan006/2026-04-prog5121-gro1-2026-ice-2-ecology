@@ -138,17 +138,18 @@ public class Grass {
         return (bestRow == -1) ? null : new int[]{bestRow, bestCol};
     }
 
-    public void draw(Graphics2D g) {
+    public void draw(Graphics2D g, int hoverRow, int hoverCol) {
         int drawX = (int) px;
         int drawY = (int) py;
 
         int half = FPSJFrame.TILE_SIZE / 2;
 
-        // Draw grass tuft in top-left quadrant
         drawTuft(g, drawX + half / 2, drawY + half);
 
-        // Draw bars above the tuft
-        drawBars(g, drawX, drawY);
+        boolean hovered = settled && claimedRow == hoverRow && claimedCol == hoverCol;
+        if (hovered) {
+            drawBars(g, drawX, drawY);
+        }
     }
 
     private void drawTuft(Graphics2D g, int cx, int baseY) {
