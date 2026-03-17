@@ -112,17 +112,8 @@ public class Grass {
     }
 
     private void reproduce(Tile[][] grid, List<Grass> grassList) {
-        if (FPSJFrame.gridFull) {
-            energy = 0;
-            dead = true;
-            return;
-        }
         int[] nearest = findNearestUnclaimedTile(grid);
-        if (nearest == null) {
-            energy = 0;
-            dead = true;
-            return;
-        }
+        if (nearest == null) return;
 
         energy = MAX_ENERGY / 2;
 

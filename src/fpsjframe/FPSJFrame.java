@@ -68,8 +68,11 @@ public class FPSJFrame extends JPanel implements Runnable {
         }
     }
 
+    private Hud hud;
+
     public void start() {
         running = true;
+        hud = new Hud();
         gameThread = new Thread(this);
         gameThread.start();
     }
@@ -109,6 +112,7 @@ public class FPSJFrame extends JPanel implements Runnable {
         for (Grass grass : grassList) {
             grass.draw((Graphics2D) g, hoverRow, hoverCol);
         }
+        if (hud != null) hud.draw((Graphics2D) g, grassList.size(), WIDTH);
     }
 
     private void drawGrid(Graphics2D g) {
