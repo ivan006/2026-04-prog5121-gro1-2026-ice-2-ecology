@@ -1,6 +1,7 @@
 package fpsjframe;
 
 import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -32,6 +33,8 @@ public class Grass {
 
     private boolean settled = false;
     private boolean dead = false;
+    private int fadeTicksRemaining = 0;
+    private static final int FADE_DURATION = 60;
 
     // Attack accumulator: ticks until next energy gain
     private int attackTicksRemaining;
@@ -54,13 +57,21 @@ public class Grass {
     }
 
     public void tick(Tile[][] grid, List<Grass> grassList) {
-        if (dead) return;
+        if (dead) {
+            if (fadeTicksRemaining > 0) fadeTicksRemaining--;
+            return;
+        }
         if (!settled) {
             moveTowardTarget(grid);
         } else {
-            if (claimedRow == -1) { dead = true; return; }
+            if (claimedRow == -1) { triggerDeath(); return; }
             attack(grid, grassList);
         }
+    }
+
+    private void triggerDeath() {
+        dead = true;
+        fadeTicksRemaining = FADE_DURATION;
     }
 
     private void moveTowardTarget(Tile[][] grid) {
@@ -69,7 +80,7 @@ public class Grass {
             int[] nearest = findNearestUnclaimedTile(grid);
             if (nearest == null) {
                 energy = 0;
-                dead = true;
+                triggerDeath();
                 return;
             }
             targetRow = nearest[0];
@@ -150,15 +161,20 @@ public class Grass {
     public void draw(Graphics2D g, int hoverRow, int hoverCol) {
         int drawX = (int) px;
         int drawY = (int) py;
-
         int half = FPSJFrame.TILE_SIZE / 2;
+
+        Composite original = g.getComposite();
+        if (dead && fadeTicksRemaining > 0) {
+            float alpha = fadeTicksRemaining / (float) FADE_DURATION;
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+        }
 
         drawTuft(g, drawX + half / 2, drawY + half);
 
         boolean hovered = settled && claimedRow == hoverRow && claimedCol == hoverCol;
-        if (hovered) {
-            drawBars(g, drawX, drawY);
-        }
+        if (hovered && !dead) drawBars(g, drawX, drawY);
+
+        g.setComposite(original);
     }
 
     private void drawTuft(Graphics2D g, int cx, int baseY) {
@@ -202,7 +218,7 @@ public class Grass {
     }
 
     // Getters
-    public boolean isDead() { return dead; }
+    public boolean isDead() { return dead && fadeTicksRemaining <= 0; }
     public boolean isSettled() { return settled; }
     public int getClaimedRow() { return claimedRow; }
     public int getClaimedCol() { return claimedCol; }
