@@ -1,6 +1,7 @@
 package fpsjframe;
 
 import javax.swing.*;
+import javax.swing.border.*;
 import java.awt.*;
 import java.util.function.Consumer;
 
@@ -12,11 +13,10 @@ public class WelcomePanel extends JPanel {
 
     public WelcomePanel(Consumer<World> onWorldCreated, Runnable onBack) {
         setLayout(new GridBagLayout());
-
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.gridx = 0;
-        gbc.gridwidth = 2;
+        gbc.gridwidth = 1;
         int row = 0;
 
         // Back button
@@ -42,7 +42,7 @@ public class WelcomePanel extends JPanel {
         add(title, gbc);
 
         // Subtitle
-        JLabel subtitle = new JLabel("Configure grass. Herbivores later.");
+        JLabel subtitle = new JLabel("Configure organisms before the simulation begins.");
         subtitle.setForeground(UIManager.getColor("Label.disabledForeground"));
         subtitle.setHorizontalAlignment(SwingConstants.CENTER);
         gbc.gridy = row++;
@@ -52,17 +52,8 @@ public class WelcomePanel extends JPanel {
         // World name
         JTextField nameField = new JTextField("New World");
         gbc.gridy = row++;
-        gbc.insets = new Insets(0, 18, 16, 18);
+        gbc.insets = new Insets(0, 18, 20, 18);
         add(nameField, gbc);
-
-        // Grass header
-        JLabel grassHeader = new JLabel("Grass Settings");
-        grassHeader.setFont(new Font("Monospaced", Font.BOLD, 18));
-        grassHeader.setForeground(new Color(80, 200, 80));
-        grassHeader.setHorizontalAlignment(SwingConstants.CENTER);
-        gbc.gridy = row++;
-        gbc.insets = new Insets(0, 18, 8, 18);
-        add(grassHeader, gbc);
 
         // Sliders
         JSlider attackSlider = new JSlider(1, 10, 5);
@@ -70,29 +61,10 @@ public class WelcomePanel extends JPanel {
         JSlider movementSlider = new JSlider(1, 10, 5);
         JSlider sightSlider = new JSlider(1, 10, 5);
 
-        gbc.insets = new Insets(4, 18, 4, 18);
+        // Table
         gbc.gridy = row++;
-        add(makeSliderBlock("Attack", "Sunlight capture rate", attackSlider), gbc);
-        gbc.gridy = row++;
-        add(makeSliderBlock("Defense", "Resist herbivore damage", defenseSlider), gbc);
-        gbc.gridy = row++;
-        add(makeSliderBlock("Speed", "Growth expansion speed", movementSlider), gbc);
-        gbc.gridy = row++;
-        add(makeSliderBlock("Sight", "Reproduction scan range", sightSlider), gbc);
-
-        // Herbivore placeholder
-        JSeparator sep = new JSeparator();
-        gbc.gridy = row++;
-        gbc.insets = new Insets(16, 18, 16, 18);
-        add(sep, gbc);
-
-        JLabel herbHeader = new JLabel("Herbivores — Coming Soon");
-        herbHeader.setFont(new Font("Monospaced", Font.ITALIC, 14));
-        herbHeader.setForeground(UIManager.getColor("Label.disabledForeground"));
-        herbHeader.setHorizontalAlignment(SwingConstants.CENTER);
-        gbc.gridy = row++;
-        gbc.insets = new Insets(0, 18, 16, 18);
-        add(herbHeader, gbc);
+        gbc.insets = new Insets(0, 18, 20, 18);
+        add(makeConfigTable(attackSlider, defenseSlider, movementSlider, sightSlider), gbc);
 
         // Start button
         JButton startButton = new JButton("Begin Simulation");
@@ -115,34 +87,83 @@ public class WelcomePanel extends JPanel {
         add(startButton, gbc);
     }
 
-    private JPanel makeSliderBlock(String name, String description, JSlider slider) {
-        JPanel block = new JPanel(new BorderLayout(0, 4));
-        block.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(UIManager.getColor("Component.borderColor"), 1, true),
-                BorderFactory.createEmptyBorder(10, 14, 10, 14)));
+    private JPanel makeConfigTable(JSlider atk, JSlider def, JSlider spd, JSlider sight) {
+        JPanel table = new JPanel(new BorderLayout(0, 0));
+        table.setBorder(BorderFactory.createLineBorder(UIManager.getColor("Component.borderColor"), 1, true));
 
-        JPanel topRow = new JPanel(new BorderLayout());
-        topRow.setOpaque(false);
+        // Column headers
+        String[] headers = { "Organism", "Attack", "Defense", "Speed", "Sight" };
+        JPanel headerRow = new JPanel(new GridLayout(1, headers.length, 0, 0));
+        for (String h : headers) {
+            JLabel lbl = new JLabel(h, SwingConstants.CENTER);
+            lbl.setFont(new Font("Monospaced", Font.BOLD, 11));
+            lbl.setForeground(UIManager.getColor("Label.disabledForeground"));
+            lbl.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createMatteBorder(0, 0, 1, 1, UIManager.getColor("Component.borderColor")),
+                    BorderFactory.createEmptyBorder(6, 8, 6, 8)));
+            headerRow.add(lbl);
+        }
+        table.add(headerRow, BorderLayout.NORTH);
 
-        JLabel nameLabel = new JLabel(name);
-        nameLabel.setFont(new Font("Monospaced", Font.BOLD, 14));
-        nameLabel.setForeground(new Color(80, 200, 80));
+        // Rows
+        JPanel[] sliderRows = {
+                makeTableRow("Grass", new Color(80, 200, 80), atk, def, spd, sight),
+                makeTableRow("Herbivore", UIManager.getColor("Label.disabledForeground"), null, null, null, null),
+                makeTableRow("Carnivore", UIManager.getColor("Label.disabledForeground"), null, null, null, null),
+        };
 
-        JLabel valueLabel = new JLabel(String.valueOf(slider.getValue()));
-        valueLabel.setFont(new Font("Monospaced", Font.BOLD, 14));
+        JPanel body = new JPanel(new GridLayout(sliderRows.length, 1, 0, 0));
+        for (JPanel r : sliderRows)
+            body.add(r);
+        table.add(body, BorderLayout.CENTER);
+
+        return table;
+    }
+
+    private JPanel makeTableRow(String organism, Color color, JSlider atk, JSlider def, JSlider spd, JSlider sight) {
+        JPanel row = new JPanel(new GridLayout(1, 5, 0, 0));
+
+        // Organism name cell
+        JLabel nameLbl = new JLabel(organism);
+        nameLbl.setFont(new Font("Monospaced", Font.BOLD, 13));
+        nameLbl.setForeground(color);
+        nameLbl.setBorder(cellBorder());
+        row.add(nameLbl);
+
+        JSlider[] sliders = { atk, def, spd, sight };
+        for (JSlider slider : sliders) {
+            if (slider == null) {
+                JLabel placeholder = new JLabel("—", SwingConstants.CENTER);
+                placeholder.setFont(new Font("Monospaced", Font.PLAIN, 12));
+                placeholder.setForeground(UIManager.getColor("Label.disabledForeground"));
+                placeholder.setBorder(cellBorder());
+                row.add(placeholder);
+            } else {
+                row.add(makeSliderCell(slider, color));
+            }
+        }
+
+        return row;
+    }
+
+    private JPanel makeSliderCell(JSlider slider, Color color) {
+        JPanel cell = new JPanel(new BorderLayout(0, 2));
+        cell.setBorder(cellBorder());
+
+        JLabel valueLabel = new JLabel(String.valueOf(slider.getValue()), SwingConstants.CENTER);
+        valueLabel.setFont(new Font("Monospaced", Font.BOLD, 13));
+        valueLabel.setForeground(color);
         slider.addChangeListener(e -> valueLabel.setText(String.valueOf(slider.getValue())));
 
-        topRow.add(nameLabel, BorderLayout.WEST);
-        topRow.add(valueLabel, BorderLayout.EAST);
+        slider.setOpaque(false);
+        cell.add(valueLabel, BorderLayout.NORTH);
+        cell.add(slider, BorderLayout.CENTER);
+        return cell;
+    }
 
-        JLabel desc = new JLabel(description);
-        desc.setFont(new Font("Monospaced", Font.PLAIN, 12));
-        desc.setForeground(UIManager.getColor("Label.disabledForeground"));
-
-        block.add(topRow, BorderLayout.NORTH);
-        block.add(desc, BorderLayout.CENTER);
-        block.add(slider, BorderLayout.SOUTH);
-
-        return block;
+    private Border cellBorder() {
+        return BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 0, 1, UIManager.getColor("Component.borderColor")),
+                BorderFactory.createEmptyBorder(8, 10, 8, 10));
     }
 }

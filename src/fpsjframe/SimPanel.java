@@ -165,10 +165,9 @@ public class SimPanel extends JPanel {
 
     private void updateTopBar() {
         boolean paused = world.getStatus() == World.Status.PAUSED;
-        statusLabel.setText(world.getName() + "   " + (paused ? "⏸ PAUSED" : "● RUNNING"));
-        statusLabel.setForeground(paused ? new Color(200, 160, 40) : new Color(80, 200, 80));
-        pauseBtn.setText(paused ? "▶ Resume" : "⏸ Pause");
-        pauseBtn.setForeground(paused ? new Color(80, 200, 80) : new Color(200, 160, 40));
+        statusLabel.setText(world.getName());
+        pauseBtn.setText(paused ? "Resume" : "Pause");
+        pauseBtn.setForeground(paused ? new Color(200, 160, 40) : new Color(80, 200, 80));
         grassLabel.setText("Grass: " + world.getGrassPopulation());
         timeLabel.setText("⏱  " + world.getElapsedTime());
         graphsBtn.setForeground(world.hud.isGraphVisible() ? new Color(80, 200, 80) : null);
