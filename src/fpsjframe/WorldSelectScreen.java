@@ -96,34 +96,50 @@ public class WorldSelectScreen extends JPanel {
         left.add(Box.createVerticalStrut(5));
         left.add(statusLabel);
 
-        // CENTER: inputs + population as tables
+        // CENTER: inputs + population as table
         JPanel center = new JPanel();
         center.setOpaque(false);
         center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
 
-        center.add(sectionLabel("INPUTS"));
+        // Header row: merged INPUTS label + POPULATION label
+        JPanel headerRow = new JPanel(new GridLayout(1, 2, 12, 0));
+        headerRow.setOpaque(false);
+        headerRow.add(sectionLabel("INPUTS"));
+        headerRow.add(sectionLabel("POPULATION"));
+        center.add(headerRow);
         center.add(Box.createVerticalStrut(4));
-        center.add(makeTable(
-                new String[] { "", "ATK", "DEF", "SPD", "SIGHT" },
-                new String[][] {
-                        { "Grass", String.valueOf(world.attackPower), String.valueOf(world.defensePower),
-                                String.valueOf(world.movementPower), String.valueOf(world.sightRange) },
-                        { "Herbivore", "—", "—", "—", "—" },
-                        { "Carnivore", "—", "—", "—", "—" }
-                },
-                new Color[] { new Color(80, 200, 80), null, null }));
-        center.add(Box.createVerticalStrut(10));
 
-        center.add(sectionLabel("POPULATION"));
-        center.add(Box.createVerticalStrut(4));
-        center.add(makeTable(
-                new String[] { "", "Count" },
-                new String[][] {
-                        { "Grass", String.valueOf(world.getGrassPopulation()) },
-                        { "Herbivore", "—" },
-                        { "Carnivore", "—" }
-                },
-                new Color[] { new Color(80, 200, 80), null, null }));
+        // Sub-header row: ATK DEF SPD SIGHT | Count
+        JPanel subHeader = new JPanel(new GridLayout(1, 5, 12, 0));
+        subHeader.setOpaque(false);
+        for (String h : new String[] { "ATK", "DEF", "SPD", "SIGHT", "Count" })
+            subHeader.add(sectionLabel(h));
+        center.add(subHeader);
+        center.add(Box.createVerticalStrut(3));
+
+        // Data rows
+        String[][] inputRows = {
+                { String.valueOf(world.attackPower), String.valueOf(world.defensePower),
+                        String.valueOf(world.movementPower), String.valueOf(world.sightRange),
+                        String.valueOf(world.getGrassPopulation()) },
+                { "—", "—", "—", "—", "—" },
+                { "—", "—", "—", "—", "—" }
+        };
+        String[] organisms = { "Grass", "Herbivore", "Carnivore" };
+        Color[] colors = { new Color(80, 200, 80), null, null };
+
+        for (int r = 0; r < inputRows.length; r++) {
+            JPanel row = new JPanel(new GridLayout(1, 5, 12, 0));
+            row.setOpaque(false);
+            Color c = colors[r] != null ? colors[r] : UIManager.getColor("Label.disabledForeground");
+            for (String val : inputRows[r]) {
+                JLabel lbl = new JLabel(val);
+                lbl.setFont(new Font("Monospaced", Font.PLAIN, 12));
+                lbl.setForeground(c);
+                row.add(lbl);
+            }
+            center.add(row);
+        }
 
         // RIGHT: buttons
         JPanel buttons = new JPanel();
@@ -135,6 +151,19 @@ public class WorldSelectScreen extends JPanel {
         enterBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         enterBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
         enterBtn.addActionListener(e -> enterWorld(world));
+
+        JButton pauseBtn = new JButton(running ? "⏸ Pause" : "▶ Resume");
+        pauseBtn.putClientProperty("JButton.buttonType", "borderless");
+        pauseBtn.setForeground(running ? new Color(200, 160, 40) : new Color(80, 200, 80));
+        pauseBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        pauseBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        pauseBtn.addActionListener(e -> {
+            if (world.getStatus() == World.Status.RUNNING)
+                world.pause();
+            else
+                world.resume();
+            refresh();
+        });
 
         JButton deleteBtn = new JButton("Delete");
         deleteBtn.putClientProperty("JButton.buttonType", "borderless");
@@ -152,7 +181,9 @@ public class WorldSelectScreen extends JPanel {
         });
 
         buttons.add(enterBtn);
-        buttons.add(Box.createVerticalStrut(6));
+        buttons.add(Box.createVerticalStrut(4));
+        buttons.add(pauseBtn);
+        buttons.add(Box.createVerticalStrut(4));
         buttons.add(deleteBtn);
 
         card.add(left, BorderLayout.WEST);

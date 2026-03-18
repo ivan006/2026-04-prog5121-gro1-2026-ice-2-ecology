@@ -256,22 +256,119 @@ public class GraphModal {
         nextBtnY = barY;
         drawBtn(g, nextBtnX, nextBtnY, BTN_W, BTN_H, "newer >", currentPage < pages - 1);
 
-        // Graph grid
-        OrganismGraph[] graphs = { grassGraph, herbGraph, carnGraph };
-        int cols = 2;
-        int rows = (int) Math.ceil(graphs.length / (double) cols);
-        int padX = 20, padY = 12;
-        int startY = barY + BTN_H + padY;
-        int cellW = (w - padX * (cols + 1)) / cols;
-        int cellH = (h - (startY - y) - padY * (rows + 1)) / rows;
+        // Three stacked graph panels — equal height, shared time axis
+        int innerPad = 20;
+        int startY = barY + BTN_H + innerPad;
         int startSec = currentPage * PAGE_SAMPLES;
+        OrganismGraph[] graphs = { grassGraph, herbGraph, carnGraph };
+        int availH = h - (startY - y) - innerPad * 2;
+        int gap = 10;
+        int cellH = (availH - gap * (graphs.length - 1)) / graphs.length;
+        int cellW = w - innerPad * 2;
 
         for (int i = 0; i < graphs.length; i++) {
-            int col = i % cols;
-            int row = i / cols;
-            int cellX = x + padX + col * (cellW + padX);
-            int cellY = startY + padY + row * (cellH + padY);
+            int cellX = x + innerPad;
+            int cellY = startY + i * (cellH + gap);
             graphs[i].draw(g, cellX, cellY, cellW, cellH, currentPage, startSec);
+        }
+    }
+
+    private void drawSharedGraph(Graphics2D g, int gx, int gy, int gw, int gh, int startSec) {
+        int padL = 58, padR = 120, padT = 20, padB = 30;
+        int ax = gx + padL, ay = gy + padT;
+        int aw = gw - padL - padR, ah = gh - padT - padB;
+
+        // Panel background
+        g.setColor(new Color(18, 18, 18));
+        g.fillRoundRect(gx, gy, gw, gh, 10, 10);
+        g.setColor(new Color(50, 50, 50));
+        g.drawRoundRect(gx, gy, gw, gh, 10, 10);
+
+        // Y max
+        int maxVal = (int) (FPSJFrame.GRID_COLS * FPSJFrame.GRID_ROWS * 1.3);
+        for (OrganismGraph og : new OrganismGraph[] { grassGraph, herbGraph, carnGraph }) {
+            if (!og.active)
+                continue;
+            for (int v : og.pageSlice(currentPage))
+                if (v > maxVal)
+                    maxVal = v;
+        }
+
+        // Y grid — thick every 250, fine every 50
+        g.setFont(new Font("Monospaced", Font.PLAIN, 11));
+        for (int val = 0; val <= maxVal; val += 50) {
+            int lineY = ay + ah - val * ah / maxVal;
+            if (lineY < ay || lineY > ay + ah)
+                continue;
+            boolean major = (val % 250 == 0);
+            g.setColor(major ? new Color(70, 70, 70) : new Color(30, 30, 30));
+            g.setStroke(major ? new BasicStroke(1f) : new BasicStroke(0.5f));
+            g.drawLine(ax, lineY, ax + aw, lineY);
+            if (major) {
+                g.setStroke(new BasicStroke(1));
+                g.setColor(new Color(140, 140, 140));
+                g.drawString(String.valueOf(val), ax - 54, lineY + 4);
+            }
+        }
+        g.setStroke(new BasicStroke(1));
+
+        // X grid — thick every 15s, fine every 5s
+        for (int sec = 0; sec <= PAGE_SAMPLES; sec += 5) {
+            int lineX = ax + sec * aw / PAGE_SAMPLES;
+            if (lineX < ax || lineX > ax + aw)
+                continue;
+            boolean major = (sec % 15 == 0);
+            g.setColor(major ? new Color(70, 70, 70) : new Color(30, 30, 30));
+            g.setStroke(major ? new BasicStroke(1f) : new BasicStroke(0.5f));
+            g.drawLine(lineX, ay, lineX, ay + ah);
+            if (major) {
+                int absSec = startSec + sec;
+                g.setStroke(new BasicStroke(1));
+                g.setColor(new Color(140, 140, 140));
+                g.drawString(String.format("%d:%02d", absSec / 60, absSec % 60),
+                        lineX - 14, ay + ah + 14);
+            }
+        }
+        g.setStroke(new BasicStroke(1));
+
+        // Axis lines
+        g.setColor(new Color(80, 80, 80));
+        g.drawLine(ax, ay, ax, ay + ah);
+        g.drawLine(ax, ay + ah, ax + aw, ay + ah);
+
+        // Draw each active series on top of each other
+        OrganismGraph[] all = { grassGraph, herbGraph, carnGraph };
+        for (OrganismGraph og : all) {
+            if (!og.active)
+                continue;
+            List<Integer> slice = og.pageSlice(currentPage);
+            if (slice.size() < 2)
+                continue;
+            g.setColor(og.color);
+            g.setStroke(new BasicStroke(2));
+            int n = slice.size();
+            for (int i = 1; i < n; i++) {
+                int x1 = ax + (i - 1) * aw / PAGE_SAMPLES;
+                int y1 = ay + ah - slice.get(i - 1) * ah / maxVal;
+                int x2 = ax + i * aw / PAGE_SAMPLES;
+                int y2 = ay + ah - slice.get(i) * ah / maxVal;
+                g.drawLine(x1, y1, x2, y2);
+            }
+            g.setStroke(new BasicStroke(1));
+        }
+
+        // Legend — right side
+        int lx = ax + aw + 14;
+        int ly = ay + 10;
+        g.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        for (OrganismGraph og : all) {
+            Color c = og.active ? og.color : new Color(60, 60, 60);
+            g.setColor(c);
+            g.fillRect(lx, ly, 12, 12);
+            g.setColor(og.active ? Color.WHITE : new Color(70, 70, 70));
+            String lbl = og.active ? og.name : og.name + " (soon)";
+            g.drawString(lbl, lx + 18, ly + 11);
+            ly += 22;
         }
     }
 
