@@ -154,26 +154,39 @@ public class Grass {
         grassList.add(offspring);
     }
 
+    private static final java.util.Random rng = new java.util.Random();
+
     private int[] findNearestUnclaimedTile(Tile[][] grid, double maxDist) {
         int bestRow = -1, bestCol = -1;
         double bestDistSq = Double.MAX_VALUE;
         double maxDistSq = maxDist * maxDist;
 
-        // Always tile-based: use claimed tile if settled, target tile if in transit
         int myRow = settled ? claimedRow : targetRow;
         int myCol = settled ? claimedCol : targetCol;
 
-        for (int row = 0; row < FPSJFrame.GRID_ROWS; row++) {
-            for (int col = 0; col < FPSJFrame.GRID_COLS; col++) {
-                if (!grid[row][col].isClaimedByGrass()) {
-                    double dRow = row - myRow;
-                    double dCol = col - myCol;
-                    double distSq = dRow * dRow + dCol * dCol;
-                    if (distSq <= maxDistSq && distSq < bestDistSq) {
-                        bestDistSq = distSq;
-                        bestRow = row;
-                        bestCol = col;
-                    }
+        // Randomise scan order to remove directional bias
+        int total = FPSJFrame.GRID_ROWS * FPSJFrame.GRID_COLS;
+        int[] indices = new int[total];
+        for (int i = 0; i < total; i++)
+            indices[i] = i;
+        for (int i = total - 1; i > 0; i--) {
+            int j = rng.nextInt(i + 1);
+            int tmp = indices[i];
+            indices[i] = indices[j];
+            indices[j] = tmp;
+        }
+
+        for (int idx : indices) {
+            int row = idx / FPSJFrame.GRID_COLS;
+            int col = idx % FPSJFrame.GRID_COLS;
+            if (!grid[row][col].isClaimedByGrass()) {
+                double dRow = row - myRow;
+                double dCol = col - myCol;
+                double distSq = dRow * dRow + dCol * dCol;
+                if (distSq <= maxDistSq && distSq < bestDistSq) {
+                    bestDistSq = distSq;
+                    bestRow = row;
+                    bestCol = col;
                 }
             }
         }
