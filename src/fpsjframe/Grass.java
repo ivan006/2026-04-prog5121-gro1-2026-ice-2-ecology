@@ -1,11 +1,12 @@
 package fpsjframe;
 
 import java.awt.*;
-import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public class Grass {
+
+    private static final GrassRenderer renderer = new GrassRenderer();
 
     // Stats (set by player before sim starts)
     public static int ATTACK_POWER = 5;
@@ -181,65 +182,30 @@ public class Grass {
     }
 
     public void draw(Graphics2D g, int hoverRow, int hoverCol) {
-        int drawX = (int) px;
-        int drawY = (int) py;
-        int half = FPSJFrame.TILE_SIZE / 2;
-
-        Composite original = g.getComposite();
-        if (dead && fadeTicksRemaining > 0) {
-            float alpha = fadeTicksRemaining / (float) FADE_DURATION;
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-        }
-
-        drawTuft(g, drawX + half / 2, drawY + half);
-
-        boolean hovered = settled && claimedRow == hoverRow && claimedCol == hoverCol;
-        if (hovered && !dead)
-            drawBars(g, drawX, drawY);
-
-        g.setComposite(original);
+        renderer.draw(g, this, hoverRow, hoverCol);
     }
 
-    private void drawTuft(Graphics2D g, int cx, int baseY) {
-        g.setColor(new Color(60, 180, 60));
-        g.setStroke(new BasicStroke(2));
-
-        // Three blades: left, center, right
-        int bladeLen = FPSJFrame.TILE_SIZE / 3;
-        g.drawLine(cx, baseY, cx - 4, baseY - bladeLen);
-        g.drawLine(cx, baseY, cx, baseY - bladeLen - 2);
-        g.drawLine(cx, baseY, cx + 4, baseY - bladeLen);
-
-        g.setStroke(new BasicStroke(1));
+    // Getters for renderer
+    public float getPx() {
+        return px;
     }
 
-    private void drawBars(Graphics2D g, int x, int y) {
-        int barWidth = FPSJFrame.TILE_SIZE / 2 - 2;
-        int barHeight = 3;
-        int barX = x + 1;
-
-        // Shield bar (top)
-        int shieldBarY = y - 10;
-        g.setColor(Color.DARK_GRAY);
-        g.fillRect(barX, shieldBarY, barWidth, barHeight);
-        g.setColor(new Color(80, 160, 255));
-        int shieldFill = (int) ((shield / (float) DEFENSE_POWER) * barWidth);
-        g.fillRect(barX, shieldBarY, shieldFill, barHeight);
-
-        // Energy bar (below shield bar)
-        int energyBarY = shieldBarY + barHeight + 1;
-        g.setColor(Color.DARK_GRAY);
-        g.fillRect(barX, energyBarY, barWidth, barHeight);
-        float energyRatio = Math.min(1f, Math.max(0f, energy / (float) MAX_ENERGY));
-        Color energyColor = new Color(
-                (int) ((1 - energyRatio) * 200),
-                (int) (energyRatio * 200),
-                0);
-        g.setColor(energyColor);
-        g.fillRect(barX, energyBarY, (int) (energyRatio * barWidth), barHeight);
+    public float getPy() {
+        return py;
     }
 
-    // Getters
+    public float getFadeAlpha() {
+        return fadeTicksRemaining / (float) FADE_DURATION;
+    }
+
+    public float getEnergyRatio() {
+        return Math.min(1f, Math.max(0f, energy / (float) MAX_ENERGY));
+    }
+
+    public float getShieldRatio() {
+        return Math.min(1f, Math.max(0f, shield / (float) DEFENSE_POWER));
+    }
+
     public boolean isDead() {
         return dead && fadeTicksRemaining <= 0;
     }
