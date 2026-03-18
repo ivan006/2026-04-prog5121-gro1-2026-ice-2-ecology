@@ -16,9 +16,8 @@ public class SimPanel extends JPanel {
     private Timer repaintTimer;
 
     // Exit / pause button bounds
-    private static final int EXIT_BTN_W = 70, EXIT_BTN_H = 24;
-    private static final int PAUSE_BTN_W = 80, PAUSE_BTN_H = 24;
-    private int exitBtnX, exitBtnY, pauseBtnX, pauseBtnY;
+    private static final int EXIT_BTN_W = 70, EXIT_BTN_H = 26;
+    private int exitBtnX, exitBtnY, pauseBtnX, pauseBtnY, pauseBtnW, pauseBtnH;
 
     public SimPanel(World world, Runnable onExit) {
         this.world = world;
@@ -48,8 +47,8 @@ public class SimPanel extends JPanel {
                     return;
                 }
                 // Pause / Resume button
-                if (mx >= pauseBtnX && mx <= pauseBtnX + PAUSE_BTN_W &&
-                        my >= pauseBtnY && my <= pauseBtnY + PAUSE_BTN_H) {
+                if (mx >= pauseBtnX && mx <= pauseBtnX + pauseBtnW &&
+                        my >= pauseBtnY && my <= pauseBtnY + pauseBtnH) {
                     if (world.getStatus() == World.Status.RUNNING)
                         world.pause();
                     else
@@ -113,35 +112,36 @@ public class SimPanel extends JPanel {
     }
 
     private void drawTopBar(Graphics2D g) {
-        int barH = 32;
-
-        // World name + status
         boolean paused = world.getStatus() == World.Status.PAUSED;
+
+        // World name + status — top left
         g.setFont(new Font("Monospaced", Font.BOLD, 13));
         g.setColor(new Color(160, 160, 160));
         String label = world.getName() + "  " + (paused ? "⏸ PAUSED" : "● RUNNING");
         g.drawString(label, 14, 20);
 
-        // Exit button (top-left area)
-        exitBtnX = 14;
-        exitBtnY = FPSJFrame.HEIGHT - barH - 10;
+        // Pause / Resume button — top right
+        pauseBtnW = 90;
+        pauseBtnH = 26;
+        pauseBtnX = FPSJFrame.WIDTH - pauseBtnW - 14;
+        pauseBtnY = 8;
+        g.setColor(paused ? new Color(40, 80, 20) : new Color(60, 50, 10));
+        g.fillRoundRect(pauseBtnX, pauseBtnY, pauseBtnW, pauseBtnH, 6, 6);
+        g.setColor(paused ? new Color(80, 200, 80) : new Color(220, 180, 60));
+        g.drawRoundRect(pauseBtnX, pauseBtnY, pauseBtnW, pauseBtnH, 6, 6);
+        g.setFont(new Font("Monospaced", Font.BOLD, 12));
+        g.setColor(Color.WHITE);
+        g.drawString(paused ? "▶ Resume" : "⏸ Pause", pauseBtnX + 8, pauseBtnY + 17);
+
+        // Exit button — to the left of pause button
+        exitBtnX = pauseBtnX - EXIT_BTN_W - 8;
+        exitBtnY = 8;
         g.setColor(new Color(80, 20, 20));
         g.fillRoundRect(exitBtnX, exitBtnY, EXIT_BTN_W, EXIT_BTN_H, 6, 6);
         g.setColor(new Color(200, 80, 80));
         g.drawRoundRect(exitBtnX, exitBtnY, EXIT_BTN_W, EXIT_BTN_H, 6, 6);
         g.setFont(new Font("Monospaced", Font.BOLD, 12));
         g.setColor(Color.WHITE);
-        g.drawString("← Exit", exitBtnX + 8, exitBtnY + 16);
-
-        // Pause / Resume button
-        pauseBtnX = exitBtnX + EXIT_BTN_W + 10;
-        pauseBtnY = exitBtnY;
-        g.setColor(paused ? new Color(40, 80, 20) : new Color(60, 50, 10));
-        g.fillRoundRect(pauseBtnX, pauseBtnY, PAUSE_BTN_W, PAUSE_BTN_H, 6, 6);
-        g.setColor(paused ? new Color(80, 200, 80) : new Color(220, 180, 60));
-        g.drawRoundRect(pauseBtnX, pauseBtnY, PAUSE_BTN_W, PAUSE_BTN_H, 6, 6);
-        g.setFont(new Font("Monospaced", Font.BOLD, 12));
-        g.setColor(Color.WHITE);
-        g.drawString(paused ? "▶ Resume" : "⏸ Pause", pauseBtnX + 6, pauseBtnY + 16);
+        g.drawString("← Exit", exitBtnX + 8, exitBtnY + 17);
     }
 }
