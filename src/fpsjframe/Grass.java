@@ -156,10 +156,10 @@ public class Grass {
     private int[] findNearestUnclaimedTile(Tile[][] grid, double maxDist) {
         int bestRow = -1, bestCol = -1;
         double bestDistSq = Double.MAX_VALUE;
-        double maxDistSq = maxDist * maxDist;
+        double maxDistSq = (maxDist + 0.5) * (maxDist + 0.5);
 
-        float myRow = py / FPSJFrame.TILE_SIZE;
-        float myCol = px / FPSJFrame.TILE_SIZE;
+        float myRow = (py + FPSJFrame.TILE_SIZE / 2.0f) / FPSJFrame.TILE_SIZE;
+        float myCol = (px + FPSJFrame.TILE_SIZE / 2.0f) / FPSJFrame.TILE_SIZE;
 
         for (int row = 0; row < FPSJFrame.GRID_ROWS; row++) {
             for (int col = 0; col < FPSJFrame.GRID_COLS; col++) {
@@ -241,6 +241,10 @@ public class Grass {
     // Getters
     public boolean isDead() {
         return dead && fadeTicksRemaining <= 0;
+    }
+
+    public boolean isDying() {
+        return dead;
     }
 
     public boolean isSettled() {

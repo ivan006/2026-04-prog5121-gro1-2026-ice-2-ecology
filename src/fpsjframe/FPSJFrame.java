@@ -114,7 +114,7 @@ public class FPSJFrame extends JPanel implements Runnable {
             grass.draw((Graphics2D) g, hoverRow, hoverCol);
         }
         if (hud != null)
-            hud.draw((Graphics2D) g, grassList.size(), WIDTH);
+            hud.draw((Graphics2D) g, (int) grassList.stream().filter(gr -> !gr.isDying()).count(), WIDTH);
     }
 
     private void drawGrid(Graphics2D g) {
