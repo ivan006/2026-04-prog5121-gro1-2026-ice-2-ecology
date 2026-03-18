@@ -7,6 +7,9 @@ public class Hud {
     private final long startTimeMs;
     private final PopulationGraph graph = new PopulationGraph();
 
+    // Button bounds for click detection
+    private int btnX, btnY, btnW, btnH;
+
     public Hud() {
         this.startTimeMs = System.currentTimeMillis();
     }
@@ -17,6 +20,16 @@ public class Hud {
 
     public void toggleGraph() {
         graph.toggle();
+    }
+
+    // Returns true if the click hit the Graphs button
+    public boolean onClick(int mouseX, int mouseY) {
+        if (mouseX >= btnX && mouseX <= btnX + btnW &&
+                mouseY >= btnY && mouseY <= btnY + btnH) {
+            toggleGraph();
+            return true;
+        }
+        return false;
     }
 
     public void draw(Graphics2D g, int population, int panelWidth, int panelHeight) {
@@ -30,7 +43,7 @@ public class Hud {
         String pop = "Grass: " + population;
 
         int padX = 16, padY = 14;
-        int boxW = 240, boxH = 80;
+        int boxW = 240, boxH = 90;
         int x = panelWidth - boxW - 14;
         int y = 14;
 
@@ -50,10 +63,19 @@ public class Hud {
         g.setColor(new Color(200, 200, 200));
         g.drawString("Time  " + time, x + padX, y + padY + 44);
 
-        // Graph toggle hint
-        g.setFont(new Font("Monospaced", Font.PLAIN, 11));
-        g.setColor(new Color(100, 100, 100));
-        g.drawString("[G] graph", x + padX, y + boxH - 8);
+        // Graphs button
+        btnW = 80;
+        btnH = 22;
+        btnX = x + padX;
+        btnY = y + boxH - btnH - 8;
+        boolean graphOn = graph.isVisible();
+        g.setColor(graphOn ? new Color(40, 120, 40) : new Color(30, 30, 30));
+        g.fillRoundRect(btnX, btnY, btnW, btnH, 6, 6);
+        g.setColor(graphOn ? new Color(80, 220, 80) : new Color(120, 120, 120));
+        g.drawRoundRect(btnX, btnY, btnW, btnH, 6, 6);
+        g.setFont(new Font("Monospaced", Font.BOLD, 12));
+        g.setColor(graphOn ? new Color(80, 240, 80) : new Color(160, 160, 160));
+        g.drawString("Graphs", btnX + 10, btnY + 15);
 
         // Graph overlay
         graph.draw(g, panelWidth, panelHeight);
