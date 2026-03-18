@@ -2,6 +2,8 @@ package fpsjframe;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
 import java.util.List;
@@ -48,6 +50,14 @@ public class FPSJFrame extends JPanel implements Runnable {
             public void mouseMoved(MouseEvent e) {
                 hoverRow = e.getY() / TILE_SIZE;
                 hoverCol = e.getX() / TILE_SIZE;
+            }
+        });
+        setFocusable(true);
+        addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_G && hud != null)
+                    hud.toggleGraph();
             }
         });
     }
@@ -104,6 +114,9 @@ public class FPSJFrame extends JPanel implements Runnable {
             g.tick(grid, grassList);
         }
         grassList.removeIf(Grass::isDead);
+        int pop = (int) grassList.stream().filter(gr -> !gr.isDying()).count();
+        if (hud != null)
+            hud.tick(pop);
     }
 
     @Override
@@ -114,7 +127,7 @@ public class FPSJFrame extends JPanel implements Runnable {
             grass.draw((Graphics2D) g, hoverRow, hoverCol);
         }
         if (hud != null)
-            hud.draw((Graphics2D) g, (int) grassList.stream().filter(gr -> !gr.isDying()).count(), WIDTH);
+            hud.draw((Graphics2D) g, (int) grassList.stream().filter(gr -> !gr.isDying()).count(), WIDTH, HEIGHT);
     }
 
     private void drawGrid(Graphics2D g) {
