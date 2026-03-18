@@ -22,6 +22,10 @@ public class Hud {
     }
 
     public boolean onClick(int mouseX, int mouseY) {
+        if (graphModal.isVisible()) {
+            graphModal.onClick(mouseX, mouseY);
+            return true;
+        }
         if (mouseX >= btnX && mouseX <= btnX + btnW &&
                 mouseY >= btnY && mouseY <= btnY + btnH) {
             toggleGraph();
