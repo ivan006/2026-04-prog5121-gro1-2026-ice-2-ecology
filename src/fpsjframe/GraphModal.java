@@ -41,30 +41,28 @@ public class GraphModal {
 
         void addSample(int val) {
             allSamples.add(val);
+            // Auto-advance to latest page unless user has manually navigated back
+            if (!userNavigated)
+                currentPage = totalPages() - 1;
         }
+
+        boolean userNavigated = false;
 
         int totalPages() {
             return Math.max(1, (int) Math.ceil(allSamples.size() / (double) PAGE_SAMPLES));
         }
 
-        // Get the slice of samples for the current page
+        // page 0 = oldest, last page = most recent
         List<Integer> pageSlice() {
-            int total = allSamples.size();
-            int pages = totalPages();
-            // page 0 = most recent, page (pages-1) = oldest
-            int pageFromEnd = currentPage;
-            int end = total - pageFromEnd * PAGE_SAMPLES;
-            int start = Math.max(0, end - PAGE_SAMPLES);
-            end = Math.max(start, end);
-            return allSamples.subList(start, end);
+            int start = currentPage * PAGE_SAMPLES;
+            int end = Math.min(start + PAGE_SAMPLES, allSamples.size());
+            if (start >= allSamples.size())
+                return new ArrayList<>();
+            return new ArrayList<>(allSamples.subList(start, end));
         }
 
-        // Start-second of the current page (for time axis labels)
         int pageStartSecond() {
-            int total = allSamples.size();
-            int pageFromEnd = currentPage;
-            int end = total - pageFromEnd * PAGE_SAMPLES;
-            return Math.max(0, end - PAGE_SAMPLES);
+            return currentPage * PAGE_SAMPLES;
         }
 
         boolean onPrevClick(int mx, int my) {
@@ -119,36 +117,38 @@ public class GraphModal {
             // Page time bounds
             int startSec = pageStartSecond();
 
-            // Y grid — 4 major divisions, 4 minor subdivisions each
+            // Y grid — thick every 500, fine every 50
             g.setFont(new Font("Monospaced", Font.PLAIN, 11));
-            int majorY = 4, minorY = 4;
-            for (int i = 0; i <= majorY * minorY; i++) {
-                int lineY = gy + gh - i * gh / (majorY * minorY);
-                boolean isMajor = (i % minorY == 0);
-                g.setColor(isMajor ? new Color(60, 60, 60) : new Color(32, 32, 32));
-                g.setStroke(isMajor ? new BasicStroke(1) : new BasicStroke(0.5f));
+            for (int val = 0; val <= maxVal; val += 50) {
+                int lineY = gy + gh - val * gh / maxVal;
+                if (lineY < gy || lineY > gy + gh)
+                    continue;
+                boolean major = (val % 250 == 0);
+                g.setColor(major ? new Color(70, 70, 70) : new Color(30, 30, 30));
+                g.setStroke(major ? new BasicStroke(1f) : new BasicStroke(0.5f));
                 g.drawLine(gx, lineY, gx + gw, lineY);
-                if (isMajor) {
-                    g.setColor(new Color(140, 140, 140));
+                if (major) {
                     g.setStroke(new BasicStroke(1));
-                    g.drawString(String.valueOf(i * maxVal / (majorY * minorY)), gx - 54, lineY + 4);
+                    g.setColor(new Color(140, 140, 140));
+                    g.drawString(String.valueOf(val), gx - 54, lineY + 4);
                 }
             }
             g.setStroke(new BasicStroke(1));
 
-            // X axis — 4 major divisions (30 sec each), 3 minor each (10 sec)
-            int majorX = 5, minorX = 4;
-            for (int i = 0; i <= majorX * minorX; i++) {
-                int lineX = gx + i * gw / (majorX * minorX);
-                boolean isMajor = (i % minorX == 0);
-                g.setColor(isMajor ? new Color(60, 60, 60) : new Color(32, 32, 32));
-                g.setStroke(isMajor ? new BasicStroke(1) : new BasicStroke(0.5f));
+            // X grid — thick every 30s, fine every 5s
+            for (int sec = 0; sec <= PAGE_SAMPLES; sec += 5) {
+                int lineX = gx + sec * gw / PAGE_SAMPLES;
+                if (lineX < gx || lineX > gx + gw)
+                    continue;
+                boolean major = (sec % 15 == 0);
+                g.setColor(major ? new Color(70, 70, 70) : new Color(30, 30, 30));
+                g.setStroke(major ? new BasicStroke(1f) : new BasicStroke(0.5f));
                 g.drawLine(lineX, gy, lineX, gy + gh);
-                if (isMajor) {
-                    int sec = startSec + i * PAGE_SAMPLES / (majorX * minorX);
-                    String tl = String.format("%d:%02d", sec / 60, sec % 60);
-                    g.setColor(new Color(140, 140, 140));
+                if (major) {
+                    int absSec = startSec + sec;
+                    String tl = String.format("%d:%02d", absSec / 60, absSec % 60);
                     g.setStroke(new BasicStroke(1));
+                    g.setColor(new Color(140, 140, 140));
                     g.drawString(tl, lineX - 14, gy + gh + 14);
                 }
             }
@@ -180,21 +180,21 @@ public class GraphModal {
             // Page label
             g.setFont(new Font("Monospaced", Font.PLAIN, 11));
             g.setColor(new Color(160, 160, 160));
-            String pageLabel = "Page " + (currentPage + 1) + " / " + pages + "  (5 min)";
+            String pageLabel = "Page " + (currentPage + 1) + " / " + pages + "  (2 min)";
             FontMetrics fm = g.getFontMetrics();
             g.drawString(pageLabel, midX - fm.stringWidth(pageLabel) / 2, paginY + 14);
 
-            // Prev button ( < )
+            // < = older (lower page index)
             prevBtnX = midX - 90;
             prevBtnY = paginY;
-            boolean canPrev = currentPage < pages - 1;
-            drawPageBtn(g, prevBtnX, prevBtnY, btnW, btnH, "<", canPrev);
+            boolean canPrev = currentPage > 0;
+            drawPageBtn(g, prevBtnX, prevBtnY, btnW, btnH, "< older", canPrev);
 
-            // Next button ( > )
-            nextBtnX = midX + 62;
+            // > = newer (higher page index)
+            nextBtnX = midX + 30;
             nextBtnY = paginY;
-            boolean canNext = currentPage > 0;
-            drawPageBtn(g, nextBtnX, nextBtnY, btnW, btnH, ">", canNext);
+            boolean canNext = currentPage < pages - 1;
+            drawPageBtn(g, nextBtnX, nextBtnY, btnW + 14, btnH, "newer >", canNext);
         }
 
         private void drawPageBtn(Graphics2D g, int bx, int by, int bw, int bh,
@@ -239,10 +239,12 @@ public class GraphModal {
         for (OrganismGraph g : new OrganismGraph[] { grassGraph, herbGraph, carnGraph }) {
             if (!g.active)
                 continue;
-            if (g.onPrevClick(mx, my) && g.currentPage < g.totalPages() - 1) {
-                g.currentPage++;
-            } else if (g.onNextClick(mx, my) && g.currentPage > 0) {
+            if (g.onPrevClick(mx, my) && g.currentPage > 0) {
                 g.currentPage--;
+                g.userNavigated = true;
+            } else if (g.onNextClick(mx, my) && g.currentPage < g.totalPages() - 1) {
+                g.currentPage++;
+                g.userNavigated = (g.currentPage < g.totalPages() - 1);
             }
         }
     }
