@@ -156,10 +156,11 @@ public class Grass {
     private int[] findNearestUnclaimedTile(Tile[][] grid, double maxDist) {
         int bestRow = -1, bestCol = -1;
         double bestDistSq = Double.MAX_VALUE;
-        double maxDistSq = (maxDist + 0.5) * (maxDist + 0.5);
+        double maxDistSq = maxDist * maxDist;
 
-        float myRow = (py + FPSJFrame.TILE_SIZE / 2.0f) / FPSJFrame.TILE_SIZE;
-        float myCol = (px + FPSJFrame.TILE_SIZE / 2.0f) / FPSJFrame.TILE_SIZE;
+        // Always tile-based: use claimed tile if settled, target tile if in transit
+        int myRow = settled ? claimedRow : targetRow;
+        int myCol = settled ? claimedCol : targetCol;
 
         for (int row = 0; row < FPSJFrame.GRID_ROWS; row++) {
             for (int col = 0; col < FPSJFrame.GRID_COLS; col++) {
