@@ -5,9 +5,8 @@ import java.awt.*;
 public class Hud {
 
     private final long startTimeMs;
-    private final PopulationGraph graph = new PopulationGraph();
+    private final GraphModal graphModal = new GraphModal();
 
-    // Button bounds for click detection
     private int btnX, btnY, btnW, btnH;
 
     public Hud() {
@@ -15,14 +14,13 @@ public class Hud {
     }
 
     public void tick(int grassPop) {
-        graph.tick(grassPop);
+        graphModal.tick(grassPop);
     }
 
     public void toggleGraph() {
-        graph.toggle();
+        graphModal.toggle();
     }
 
-    // Returns true if the click hit the Graphs button
     public boolean onClick(int mouseX, int mouseY) {
         if (mouseX >= btnX && mouseX <= btnX + btnW &&
                 mouseY >= btnY && mouseY <= btnY + btnH) {
@@ -68,7 +66,7 @@ public class Hud {
         btnH = 22;
         btnX = x + padX;
         btnY = y + boxH - btnH - 8;
-        boolean graphOn = graph.isVisible();
+        boolean graphOn = graphModal.isVisible();
         g.setColor(graphOn ? new Color(40, 120, 40) : new Color(30, 30, 30));
         g.fillRoundRect(btnX, btnY, btnW, btnH, 6, 6);
         g.setColor(graphOn ? new Color(80, 220, 80) : new Color(120, 120, 120));
@@ -77,7 +75,7 @@ public class Hud {
         g.setColor(graphOn ? new Color(80, 240, 80) : new Color(160, 160, 160));
         g.drawString("Graphs", btnX + 10, btnY + 15);
 
-        // Graph overlay
-        graph.draw(g, panelWidth, panelHeight);
+        // Modal overlay (drawn last so it's on top)
+        graphModal.draw(g, panelWidth, panelHeight);
     }
 }
