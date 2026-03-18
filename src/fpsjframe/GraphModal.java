@@ -14,8 +14,7 @@ public class GraphModal {
     private boolean userNavigated = false;
 
     // Pagination button bounds
-    private int prevBtnX, prevBtnY, nextBtnX, nextBtnY;
-    private static final int BTN_W = 70, BTN_H = 22;
+    private static final int BTN_H = 22; // kept for BTN_ZONE_H calc
 
     private final OrganismGraph grassGraph = new OrganismGraph("Grass", new Color(80, 240, 80), true);
     private final OrganismGraph herbGraph = new OrganismGraph("Herbivore", new Color(220, 200, 80), false);
@@ -174,6 +173,10 @@ public class GraphModal {
         return Math.max(1, (int) Math.ceil(totalSamples / (double) PAGE_SAMPLES));
     }
 
+    public int getMargin() {
+        return 60;
+    }
+
     public void toggle() {
         visible = !visible;
     }
@@ -182,38 +185,43 @@ public class GraphModal {
         return visible;
     }
 
-    public void onClick(int mx, int my) {
-        if (!visible)
-            return;
-
-        // Close button
-        if (mx >= closeBtnX && mx <= closeBtnX + closeBtnSize &&
-                my >= closeBtnY && my <= closeBtnY + closeBtnSize) {
-            visible = false;
-            return;
-        }
-
-        // Shared pagination
-        if (mx >= prevBtnX && mx <= prevBtnX + BTN_W &&
-                my >= prevBtnY && my <= prevBtnY + BTN_H && currentPage > 0) {
+    public void prevPage() {
+        if (currentPage > 0) {
             currentPage--;
             userNavigated = true;
-        } else if (mx >= nextBtnX && mx <= nextBtnX + BTN_W &&
-                my >= nextBtnY && my <= nextBtnY + BTN_H &&
-                currentPage < totalPages() - 1) {
+        }
+    }
+
+    public void nextPage() {
+        if (currentPage < totalPages() - 1) {
             currentPage++;
             userNavigated = (currentPage < totalPages() - 1);
         }
     }
 
+    public boolean canGoPrev() {
+        return currentPage > 0;
+    }
+
+    public boolean canGoNext() {
+        return currentPage < totalPages() - 1;
+    }
+
+    public void onClick(int mx, int my) {
+        /* pagination handled by real buttons */ }
+
+    // Layout constants exposed so SimPanel can position overlay buttons
+    public static final int MARGIN_X = 40, MARGIN_TOP = 40, MARGIN_BOTTOM = 40;
+    public static final int BAR_Y_OFFSET = 48; // title bar height
+    public static final int BTN_ZONE_H = BTN_H + 20; // pagination zone height
+
     public void draw(Graphics2D g, int panelWidth, int panelHeight) {
         if (!visible)
             return;
 
-        int margin = 60;
-        int x = margin, y = margin;
-        int w = panelWidth - margin * 2;
-        int h = panelHeight - margin * 2;
+        int x = MARGIN_X, y = MARGIN_TOP;
+        int w = panelWidth - MARGIN_X * 2;
+        int h = panelHeight - MARGIN_TOP - MARGIN_BOTTOM;
 
         // Modal background
         g.setColor(new Color(12, 12, 12));
@@ -226,40 +234,20 @@ public class GraphModal {
         g.setColor(Color.WHITE);
         g.drawString("Population Graphs", x + 24, y + 36);
 
-        // Close button
-        closeBtnX = x + w - closeBtnSize - 12;
-        closeBtnY = y + 10;
-        g.setColor(new Color(120, 40, 40));
-        g.fillRoundRect(closeBtnX, closeBtnY, closeBtnSize, closeBtnSize, 6, 6);
-        g.setColor(new Color(200, 80, 80));
-        g.drawRoundRect(closeBtnX, closeBtnY, closeBtnSize, closeBtnSize, 6, 6);
-        g.setFont(new Font("Monospaced", Font.BOLD, 16));
-        g.setColor(Color.WHITE);
-        g.drawString("X", closeBtnX + 8, closeBtnY + 20);
-
-        // Shared pagination bar
+        // Page label (buttons are real Swing components in SimPanel)
         int pages = totalPages();
-        int barY = y + 48;
+        int barY = y + BAR_Y_OFFSET;
         int midX = x + w / 2;
-
-        prevBtnX = midX - BTN_W - 80;
-        prevBtnY = barY;
-        drawBtn(g, prevBtnX, prevBtnY, BTN_W, BTN_H, "< older", currentPage > 0);
-
         String pageLabel = "Page " + (currentPage + 1) + " / " + pages + "  (2 min)";
         g.setFont(new Font("Monospaced", Font.PLAIN, 12));
         g.setColor(new Color(180, 180, 180));
         FontMetrics fm = g.getFontMetrics();
         g.drawString(pageLabel, midX - fm.stringWidth(pageLabel) / 2, barY + 15);
 
-        nextBtnX = midX + 80;
-        nextBtnY = barY;
-        drawBtn(g, nextBtnX, nextBtnY, BTN_W, BTN_H, "newer >", currentPage < pages - 1);
-
-        // Three stacked graph panels — equal height, shared time axis
+        // Three stacked graph panels
         int innerPad = 20;
-        int startY = barY + BTN_H + innerPad;
-        int endY = y + h - innerPad * 2;
+        int startY = barY + BTN_ZONE_H;
+        int endY = y + h - innerPad;
         int startSec = currentPage * PAGE_SAMPLES;
         OrganismGraph[] graphs = { grassGraph, herbGraph, carnGraph };
         int gap = 10;
@@ -371,17 +359,5 @@ public class GraphModal {
             g.drawString(lbl, lx + 18, ly + 11);
             ly += 22;
         }
-    }
-
-    private void drawBtn(Graphics2D g, int bx, int by, int bw, int bh,
-            String label, boolean enabled) {
-        g.setColor(enabled ? new Color(50, 50, 50) : new Color(25, 25, 25));
-        g.fillRoundRect(bx, by, bw, bh, 5, 5);
-        g.setColor(enabled ? new Color(140, 140, 140) : new Color(55, 55, 55));
-        g.drawRoundRect(bx, by, bw, bh, 5, 5);
-        g.setFont(new Font("Monospaced", Font.BOLD, 11));
-        g.setColor(enabled ? Color.WHITE : new Color(60, 60, 60));
-        FontMetrics fm = g.getFontMetrics();
-        g.drawString(label, bx + (bw - fm.stringWidth(label)) / 2, by + bh - 5);
     }
 }

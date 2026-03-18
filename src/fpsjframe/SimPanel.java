@@ -14,14 +14,15 @@ public class SimPanel extends JPanel {
 
     private Timer repaintTimer;
 
-    // The canvas where the simulation is drawn
-    private final JPanel canvas;
-
-    // Real Swing buttons overlaid on top
-    private final JButton exitBtn;
+    private final JLabel statusLabel;
+    private final JLabel grassLabel;
+    private final JLabel timeLabel;
     private final JButton pauseBtn;
     private final JButton graphsBtn;
-    private final JLabel statusLabel;
+    private final JButton exitBtn;
+    private final JButton closeModalBtn;
+    private final JButton prevPageBtn;
+    private final JButton nextPageBtn;
 
     public SimPanel(World world, Runnable onExit) {
         this.world = world;
@@ -31,13 +32,24 @@ public class SimPanel extends JPanel {
         setPreferredSize(new Dimension(FPSJFrame.WIDTH, FPSJFrame.HEIGHT));
         setFocusable(true);
 
-        // Top bar with real Swing components
+        // ---- Top bar ----
         JPanel topBar = new JPanel(new BorderLayout(8, 0));
         topBar.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
 
-        statusLabel = new JLabel(world.getName());
+        statusLabel = new JLabel();
         statusLabel.setFont(new Font("Monospaced", Font.BOLD, 13));
         topBar.add(statusLabel, BorderLayout.WEST);
+
+        JPanel centerInfo = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 0));
+        centerInfo.setOpaque(false);
+        grassLabel = new JLabel();
+        grassLabel.setFont(new Font("Monospaced", Font.BOLD, 13));
+        grassLabel.setForeground(new Color(80, 200, 80));
+        timeLabel = new JLabel();
+        timeLabel.setFont(new Font("Monospaced", Font.PLAIN, 13));
+        centerInfo.add(grassLabel);
+        centerInfo.add(timeLabel);
+        topBar.add(centerInfo, BorderLayout.CENTER);
 
         JPanel rightBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         rightBtns.setOpaque(false);
@@ -47,7 +59,7 @@ public class SimPanel extends JPanel {
         graphsBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         graphsBtn.addActionListener(e -> {
             world.hud.toggleGraph();
-            repaint();
+            updateModalOverlay();
         });
 
         pauseBtn = new JButton();
@@ -75,24 +87,26 @@ public class SimPanel extends JPanel {
         rightBtns.add(exitBtn);
         topBar.add(rightBtns, BorderLayout.EAST);
 
-        updateTopBar();
         add(topBar, BorderLayout.NORTH);
 
-        // Canvas — pure paintComponent for simulation
-        canvas = new JPanel() {
+        // ---- Canvas + modal close button in layered pane ----
+        JLayeredPane layered = new JLayeredPane();
+        layered.setPreferredSize(new Dimension(FPSJFrame.WIDTH, FPSJFrame.HEIGHT));
+
+        // Canvas
+        JPanel canvas = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
                 Graphics2D g2 = (Graphics2D) g;
                 drawGrid(g2);
-                for (Grass grass : world.grassList) {
+                for (Grass grass : world.grassList)
                     grass.draw(g2, hoverRow, hoverCol);
-                }
-                world.hud.draw(g2, world.getGrassPopulation(), getWidth(), getHeight());
+                world.hud.draw(g2, getWidth(), getHeight());
             }
         };
         canvas.setBackground(Color.BLACK);
-        canvas.setFocusable(false);
+        canvas.setBounds(0, 0, FPSJFrame.WIDTH, FPSJFrame.HEIGHT);
         canvas.addMouseMotionListener(new MouseMotionAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
@@ -106,23 +120,64 @@ public class SimPanel extends JPanel {
                 world.hud.onClick(e.getX(), e.getY());
             }
         });
-        add(canvas, BorderLayout.CENTER);
 
-        // Keyboard shortcuts
+        // Real close button for modal
+        closeModalBtn = new JButton("✕  Close");
+        closeModalBtn.putClientProperty("JButton.buttonType", "borderless");
+        closeModalBtn.setForeground(new Color(200, 80, 80));
+        closeModalBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        closeModalBtn.setVisible(false);
+        closeModalBtn.addActionListener(e -> {
+            world.hud.toggleGraph();
+            updateModalOverlay();
+        });
+
+        // Real pagination buttons
+        prevPageBtn = new JButton("< Older");
+        prevPageBtn.putClientProperty("JButton.buttonType", "borderless");
+        prevPageBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        prevPageBtn.setVisible(false);
+        prevPageBtn.addActionListener(e -> {
+            world.hud.graphModal().prevPage();
+            updateModalOverlay();
+        });
+
+        nextPageBtn = new JButton("Newer >");
+        nextPageBtn.putClientProperty("JButton.buttonType", "borderless");
+        nextPageBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        nextPageBtn.setVisible(false);
+        nextPageBtn.addActionListener(e -> {
+            world.hud.graphModal().nextPage();
+            updateModalOverlay();
+        });
+
+        layered.add(canvas, JLayeredPane.DEFAULT_LAYER);
+        layered.add(prevPageBtn, JLayeredPane.PALETTE_LAYER);
+        layered.add(nextPageBtn, JLayeredPane.PALETTE_LAYER);
+        layered.add(closeModalBtn, JLayeredPane.PALETTE_LAYER);
+
+        add(layered, BorderLayout.CENTER);
+
         addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
                 if (e.getKeyCode() == KeyEvent.VK_G) {
                     world.hud.toggleGraph();
-                    repaint();
+                    updateModalOverlay();
                 }
                 if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
-                    stopRepaint();
-                    onExit.run();
+                    if (world.hud.isGraphVisible()) {
+                        world.hud.toggleGraph();
+                        updateModalOverlay();
+                    } else {
+                        stopRepaint();
+                        onExit.run();
+                    }
                 }
             }
         });
 
+        updateTopBar();
         repaintTimer = new Timer(16, e -> {
             repaint();
             updateTopBar();
@@ -136,6 +191,35 @@ public class SimPanel extends JPanel {
         statusLabel.setForeground(paused ? new Color(200, 160, 40) : new Color(80, 200, 80));
         pauseBtn.setText(paused ? "▶ Resume" : "⏸ Pause");
         pauseBtn.setForeground(paused ? new Color(80, 200, 80) : new Color(200, 160, 40));
+        grassLabel.setText("Grass: " + world.getGrassPopulation());
+        timeLabel.setText("⏱  " + world.hud.getElapsedTime());
+        graphsBtn.setForeground(world.hud.isGraphVisible() ? new Color(80, 200, 80) : null);
+    }
+
+    private void updateModalOverlay() {
+        GraphModal modal = world.hud.graphModal();
+        boolean visible = world.hud.isGraphVisible();
+        closeModalBtn.setVisible(visible);
+        prevPageBtn.setVisible(visible);
+        nextPageBtn.setVisible(visible);
+        if (visible) {
+            int mx = GraphModal.MARGIN_X;
+            int my = GraphModal.MARGIN_TOP;
+            int mw = FPSJFrame.WIDTH - mx * 2;
+            int barY = my + GraphModal.BAR_Y_OFFSET;
+            int midX = mx + mw / 2;
+            int btnW = 80, btnH = 26;
+
+            // Close — top right of modal
+            closeModalBtn.setBounds(mx + mw - btnW - 8, my + 8, btnW, btnH);
+
+            // Prev / Next — centered in pagination bar
+            prevPageBtn.setBounds(midX - btnW - 90, barY, btnW, btnH);
+            nextPageBtn.setBounds(midX + 90, barY, btnW, btnH);
+
+            prevPageBtn.setEnabled(modal.canGoPrev());
+            nextPageBtn.setEnabled(modal.canGoNext());
+        }
     }
 
     private void stopRepaint() {
