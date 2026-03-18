@@ -59,14 +59,14 @@ public class Grass {
         return (int) (120.0 / ATTACK_POWER);
     }
 
-    public void tick(Tile[][] grid, List<Grass> grassList) {
+    public void tick(Tile[][] grid, List<Grass> grassList, World world) {
         if (dead) {
             if (fadeTicksRemaining > 0)
                 fadeTicksRemaining--;
             return;
         }
         if (!settled) {
-            moveTowardTarget(grid);
+            moveTowardTarget(grid, world);
         } else {
             if (claimedRow == -1) {
                 triggerDeath();
@@ -81,14 +81,11 @@ public class Grass {
         fadeTicksRemaining = FADE_DURATION;
     }
 
-    private void moveTowardTarget(Tile[][] grid) {
-        // Check every tick if there's still somewhere to go within 5 tiles
+    private void moveTowardTarget(Tile[][] grid, World world) {
         if (findNearestUnclaimedTile(grid, SIGHT_RANGE) == null) {
             triggerDeath();
             return;
         }
-
-        // Check every tick if target is still unclaimed
         if (grid[targetRow][targetCol].isClaimedByGrass()) {
             int[] nearest = findNearestUnclaimedTile(grid, Double.MAX_VALUE);
             if (nearest == null) {
@@ -114,7 +111,7 @@ public class Grass {
             claimedRow = targetRow;
             claimedCol = targetCol;
             grid[claimedRow][claimedCol].claimByGrass();
-            FPSJFrame.onTileClaimed();
+            world.onTileClaimed();
         } else {
             px += (dx / dist) * speed;
             py += (dy / dist) * speed;
@@ -126,9 +123,8 @@ public class Grass {
         if (attackTicksRemaining <= 0) {
             attackTicksRemaining = attackInterval();
             energy++;
-            if (energy >= MAX_ENERGY) {
+            if (energy >= MAX_ENERGY)
                 reproduce(grid, grassList);
-            }
         }
     }
 

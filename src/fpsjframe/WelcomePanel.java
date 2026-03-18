@@ -10,8 +10,9 @@ public class WelcomePanel extends JPanel {
     private final JSlider movementSlider;
     private final JSlider sightSlider;
     private final JButton startButton;
+    private final JTextField nameField;
 
-    public WelcomePanel(Runnable onStart) {
+    public WelcomePanel(java.util.function.Consumer<World> onWorldCreated) {
         setBackground(new Color(15, 15, 15));
         setLayout(new GridBagLayout());
 
@@ -39,6 +40,19 @@ public class WelcomePanel extends JPanel {
         gbc.insets = new Insets(0, 18, 28, 18);
         add(subtitle, gbc);
 
+        // World name field
+        nameField = new JTextField("New World");
+        nameField.setFont(new Font("Monospaced", Font.PLAIN, 16));
+        nameField.setBackground(new Color(30, 30, 30));
+        nameField.setForeground(Color.WHITE);
+        nameField.setCaretColor(Color.WHITE);
+        nameField.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(60, 60, 60)),
+                BorderFactory.createEmptyBorder(6, 10, 6, 10)));
+        gbc.gridy = 2;
+        gbc.insets = new Insets(0, 18, 20, 18);
+        add(nameField, gbc);
+
         // Grass header
         JLabel grassHeader = new JLabel("Grass Settings");
         grassHeader.setFont(new Font("Monospaced", Font.BOLD, 24));
@@ -49,20 +63,20 @@ public class WelcomePanel extends JPanel {
         add(grassHeader, gbc);
 
         attackSlider = new JSlider(1, 10, 5);
-        gbc.gridy = 3;
+        gbc.gridy = 10;
         gbc.insets = new Insets(10, 18, 10, 18);
         add(makeSliderBlock("Attack", "Sunlight capture rate", attackSlider), gbc);
 
         defenseSlider = new JSlider(1, 10, 5);
-        gbc.gridy = 4;
+        gbc.gridy = 10;
         add(makeSliderBlock("Defense", "Resist herbivore damage", defenseSlider), gbc);
 
         movementSlider = new JSlider(1, 10, 5);
-        gbc.gridy = 5;
+        gbc.gridy = 10;
         add(makeSliderBlock("Speed", "Growth expansion speed", movementSlider), gbc);
 
         sightSlider = new JSlider(1, 10, 5);
-        gbc.gridy = 6;
+        gbc.gridy = 10;
         add(makeSliderBlock("Sight", "Reproduction scan range", sightSlider), gbc);
 
         // Herbivore placeholder
@@ -70,7 +84,7 @@ public class WelcomePanel extends JPanel {
         herbHeader.setFont(new Font("Monospaced", Font.BOLD, 24));
         herbHeader.setForeground(new Color(220, 200, 80));
         herbHeader.setHorizontalAlignment(SwingConstants.CENTER);
-        gbc.gridy = 7;
+        gbc.gridy = 10;
         gbc.insets = new Insets(30, 18, 8, 18);
         add(herbHeader, gbc);
 
@@ -78,7 +92,7 @@ public class WelcomePanel extends JPanel {
         herbDesc.setFont(new Font("Monospaced", Font.PLAIN, 18));
         herbDesc.setForeground(new Color(170, 170, 170));
         herbDesc.setHorizontalAlignment(SwingConstants.CENTER);
-        gbc.gridy = 8;
+        gbc.gridy = 10;
         gbc.insets = new Insets(0, 18, 10, 18);
         add(herbDesc, gbc);
 
@@ -92,14 +106,17 @@ public class WelcomePanel extends JPanel {
         startButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
         startButton.addActionListener(e -> {
-            Grass.ATTACK_POWER = attackSlider.getValue();
-            Grass.DEFENSE_POWER = defenseSlider.getValue();
-            Grass.MOVEMENT_POWER = movementSlider.getValue();
-            Grass.SIGHT_RANGE = sightSlider.getValue();
-            onStart.run();
+            String worldName = nameField.getText().isBlank() ? null : nameField.getText().trim();
+            World w = WorldManager.createWorld(
+                    worldName,
+                    attackSlider.getValue(),
+                    defenseSlider.getValue(),
+                    movementSlider.getValue(),
+                    sightSlider.getValue());
+            onWorldCreated.accept(w);
         });
 
-        gbc.gridy = 9;
+        gbc.gridy = 10;
         gbc.insets = new Insets(28, 90, 40, 90);
         add(startButton, gbc);
     }
