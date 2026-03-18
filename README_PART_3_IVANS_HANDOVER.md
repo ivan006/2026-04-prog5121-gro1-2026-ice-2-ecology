@@ -1,75 +1,75 @@
-# Grass Simulation — Feature Spec
+**IVANS_HANDOVER.md — Codebase Overview**
 
-## World
+_Assumes you've read the README and GRASS_GROW_SPEC.md._
 
-- 50×50 tile grid
-- All tiles start empty
-- Empty tile = available sunlight = claimable by grass
+---
 
-## Tile Quadrant System
+**Where we're at**
 
-Each tile is divided into 4 quadrants:
+Grass is fully working. Herbivores and Carnivores exist as placeholders in the UI but have no behaviour yet. The system is built so adding them later follows the same pattern as Grass.
 
-- **Top-left** → Grass (reserved for this feature)
-- Top-right → (reserved for future herbivores)
-- Bottom-left → (reserved for future use)
-- Bottom-right → (reserved for future use)
+---
 
-This allows multiple organism types to share a tile visibly.
+**FPSJFrame.java**
 
-## Player Configuration (Pre-Simulation Setup)
+The front door of the application. Starts everything up and decides which screen to show at any given moment — the home screen, the create world screen, or the simulation itself.
 
-Before the simulation runs, the player sets:
+---
 
-- `ATTACK_POWER` — photosynthesis rate (how quickly grass gains energy)
-- `MOVEMENT_POWER` — travel speed toward target tile
+**World.java**
 
-## God Spawn
+Represents a single running simulation. Responsible for keeping the simulation alive, tracking time, and holding all the data that belongs to that simulation. Can be paused and resumed. Multiple worlds can exist at once.
 
-- At simulation start, one grass organism is spawned by the player
-- Spawns at the center of the grid
-- Starts with 50% energy (10 out of 20 units)
-- Immediately begins seeking the nearest unclaimed tile
+---
 
-## Grass Organism
+**WorldManager.java**
 
-### Energy
+Keeps a list of all worlds currently in the session. Handles creating new worlds and deleting old ones.
 
-- Capacity: 20 units
-- Starting energy: 10 units (50%)
-- Energy is gained only when the grass has claimed and is occupying a tile
-- Energy is NOT gained while in transit
+---
 
-### Movement
+**Grass.java**
 
-- Each grass that is not yet settled has a target: the nearest unclaimed tile
-- It moves toward that tile at a speed determined by `MOVEMENT_POWER`
-- Movement is continuous (not instant tile teleportation)
-- Once it arrives at the target tile, it claims it and begins photosynthesising
+The Grass organism. Responsible for its own survival — finding tiles, growing, reproducing, and dying. Each blade of grass acts independently.
 
-### Photosynthesis
+---
 
-- Only occurs once a tile is claimed and the grass is settled
-- `ATTACK_POWER` determines how frequently the grass gains 1 energy unit
-- Higher `ATTACK_POWER` = shorter interval between energy gains
+**GrassRenderer.java**
 
-### Reproduction
+Responsible purely for drawing a grass blade on screen. Knows nothing about grass behaviour — it just handles the visuals.
 
-- Triggers when energy reaches 20 (100%)
-- Parent remains on its claimed tile
-- Offspring spawns adjacent to the parent (just beside it, not on a new tile yet)
-- Offspring immediately begins seeking the nearest unclaimed tile
-- Both parent and offspring reset to 10 energy (50%) after reproduction
+---
 
-## Rendering
+**Tile.java**
 
-- Each grass is drawn in the **top-left quadrant** of its claimed tile
-- While in transit, grass is drawn at its current position moving toward its target
-- An **energy bar** is displayed above each grass organism showing current energy out of 20
+Represents a single cell on the grid. Tracks who has claimed it.
 
-## Implementation Stack
+---
 
-- Java
-- `JPanel` with `paintComponent` for rendering
-- Game loop via `Runnable` thread
-- `SetupPanel` with sliders for `ATTACK_POWER` and `MOVEMENT_POWER` shown before simulation starts
+**Hud.java**
+
+Sits between the simulation and the graph display. Feeds live population data into the graph and controls whether the graph is visible.
+
+---
+
+**GraphModal.java**
+
+The population graph overlay. Displays a live chart of organism populations over time. Supports pagination to scroll back through history.
+
+---
+
+**SimPanel.java**
+
+The simulation viewer screen. Shows the grid, the organisms, and the top bar with controls. Does not run the simulation — it just displays whatever world it is given.
+
+---
+
+**WorldSelectScreen.java**
+
+The home screen. Lists all active worlds with their current status, configuration, and population. Lets you enter, pause, or delete a world from one place.
+
+---
+
+**CreateWorldPanel.java**
+
+The new world form. Lets you name a world and configure the strength of each organism type before the simulation starts.
