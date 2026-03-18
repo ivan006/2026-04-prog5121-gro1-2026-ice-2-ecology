@@ -33,7 +33,7 @@ public class FPSJFrame {
     }
 
     static void showCreate(JFrame frame) {
-        show(frame, new WelcomePanel(world -> showSim(frame, world), () -> showSelect(frame)));
+        show(frame, new CreateWorldPanel(world -> showSim(frame, world), () -> showSelect(frame)));
     }
 
     static void showSim(JFrame frame, World world) {

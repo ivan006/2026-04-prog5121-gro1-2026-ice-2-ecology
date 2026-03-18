@@ -5,13 +5,13 @@ import javax.swing.border.*;
 import java.awt.*;
 import java.util.function.Consumer;
 
-public class WelcomePanel extends JPanel {
+public class CreateWorldPanel extends JPanel {
 
-    public WelcomePanel(Consumer<World> onWorldCreated) {
+    public CreateWorldPanel(Consumer<World> onWorldCreated) {
         this(onWorldCreated, null);
     }
 
-    public WelcomePanel(Consumer<World> onWorldCreated, Runnable onBack) {
+    public CreateWorldPanel(Consumer<World> onWorldCreated, Runnable onBack) {
         setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.fill = GridBagConstraints.HORIZONTAL;
