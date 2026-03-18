@@ -71,7 +71,7 @@ public class WorldSelectScreen extends JPanel {
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(UIManager.getColor("Component.borderColor"), 1, true),
                 BorderFactory.createEmptyBorder(14, 18, 14, 18)));
-        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 150));
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 200));
 
         // LEFT: name + date + status
         JPanel left = new JPanel();
@@ -96,26 +96,34 @@ public class WorldSelectScreen extends JPanel {
         left.add(Box.createVerticalStrut(5));
         left.add(statusLabel);
 
-        // CENTER: inputs + population
+        // CENTER: inputs + population as tables
         JPanel center = new JPanel();
         center.setOpaque(false);
         center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
 
         center.add(sectionLabel("INPUTS"));
-        center.add(Box.createVerticalStrut(3));
-        center.add(statRow("Grass",
-                "ATK " + world.attackPower +
-                        "  DEF " + world.defensePower +
-                        "  SPD " + world.movementPower +
-                        "  SIGHT " + world.sightRange,
-                new Color(80, 200, 80)));
-        center.add(Box.createVerticalStrut(8));
+        center.add(Box.createVerticalStrut(4));
+        center.add(makeTable(
+                new String[] { "", "ATK", "DEF", "SPD", "SIGHT" },
+                new String[][] {
+                        { "Grass", String.valueOf(world.attackPower), String.valueOf(world.defensePower),
+                                String.valueOf(world.movementPower), String.valueOf(world.sightRange) },
+                        { "Herbivore", "—", "—", "—", "—" },
+                        { "Carnivore", "—", "—", "—", "—" }
+                },
+                new Color[] { new Color(80, 200, 80), null, null }));
+        center.add(Box.createVerticalStrut(10));
 
         center.add(sectionLabel("POPULATION"));
-        center.add(Box.createVerticalStrut(3));
-        center.add(statRow("Grass", String.valueOf(world.getGrassPopulation()), new Color(80, 200, 80)));
-        center.add(statRow("Herbivore", "—", UIManager.getColor("Label.disabledForeground")));
-        center.add(statRow("Carnivore", "—", UIManager.getColor("Label.disabledForeground")));
+        center.add(Box.createVerticalStrut(4));
+        center.add(makeTable(
+                new String[] { "", "Count" },
+                new String[][] {
+                        { "Grass", String.valueOf(world.getGrassPopulation()) },
+                        { "Herbivore", "—" },
+                        { "Carnivore", "—" }
+                },
+                new Color[] { new Color(80, 200, 80), null, null }));
 
         // RIGHT: buttons
         JPanel buttons = new JPanel();
@@ -152,6 +160,34 @@ public class WorldSelectScreen extends JPanel {
         card.add(buttons, BorderLayout.EAST);
 
         return card;
+    }
+
+    private JPanel makeTable(String[] headers, String[][] rows, Color[] rowColors) {
+        int cols = headers.length;
+        JPanel table = new JPanel(new GridLayout(rows.length + 1, cols, 12, 3));
+        table.setOpaque(false);
+
+        // Header row
+        for (String h : headers) {
+            JLabel lbl = new JLabel(h);
+            lbl.setFont(new Font("Monospaced", Font.BOLD, 10));
+            lbl.setForeground(UIManager.getColor("Label.disabledForeground"));
+            table.add(lbl);
+        }
+
+        // Data rows
+        for (int r = 0; r < rows.length; r++) {
+            Color c = (rowColors != null && r < rowColors.length && rowColors[r] != null)
+                    ? rowColors[r]
+                    : UIManager.getColor("Label.disabledForeground");
+            for (int col = 0; col < cols; col++) {
+                JLabel lbl = new JLabel(rows[r][col]);
+                lbl.setFont(new Font("Monospaced", Font.PLAIN, 12));
+                lbl.setForeground(c);
+                table.add(lbl);
+            }
+        }
+        return table;
     }
 
     private JLabel sectionLabel(String text) {
