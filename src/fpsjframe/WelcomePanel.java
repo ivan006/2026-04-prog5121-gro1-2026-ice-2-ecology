@@ -8,6 +8,7 @@ public class WelcomePanel extends JPanel {
     private final JSlider attackSlider;
     private final JSlider defenseSlider;
     private final JSlider movementSlider;
+    private final JSlider sightSlider;
     private final JButton startButton;
 
     public WelcomePanel(Runnable onStart) {
@@ -47,27 +48,29 @@ public class WelcomePanel extends JPanel {
         gbc.insets = new Insets(10, 18, 16, 18);
         add(grassHeader, gbc);
 
-        // Attack
         attackSlider = new JSlider(1, 10, 5);
         gbc.gridy = 3;
+        gbc.insets = new Insets(10, 18, 10, 18);
         add(makeSliderBlock("Attack", "Sunlight capture rate", attackSlider), gbc);
 
-        // Defense
         defenseSlider = new JSlider(1, 10, 5);
         gbc.gridy = 4;
         add(makeSliderBlock("Defense", "Resist herbivore damage", defenseSlider), gbc);
 
-        // Spread
         movementSlider = new JSlider(1, 10, 5);
         gbc.gridy = 5;
-        add(makeSliderBlock("Spread", "Growth expansion speed", movementSlider), gbc);
+        add(makeSliderBlock("Speed", "Growth expansion speed", movementSlider), gbc);
+
+        sightSlider = new JSlider(1, 10, 5);
+        gbc.gridy = 6;
+        add(makeSliderBlock("Sight", "Reproduction scan range", sightSlider), gbc);
 
         // Herbivore placeholder
         JLabel herbHeader = new JLabel("Herbivores (Coming Soon)");
         herbHeader.setFont(new Font("Monospaced", Font.BOLD, 24));
         herbHeader.setForeground(new Color(220, 200, 80));
         herbHeader.setHorizontalAlignment(SwingConstants.CENTER);
-        gbc.gridy = 6;
+        gbc.gridy = 7;
         gbc.insets = new Insets(30, 18, 8, 18);
         add(herbHeader, gbc);
 
@@ -75,7 +78,8 @@ public class WelcomePanel extends JPanel {
         herbDesc.setFont(new Font("Monospaced", Font.PLAIN, 18));
         herbDesc.setForeground(new Color(170, 170, 170));
         herbDesc.setHorizontalAlignment(SwingConstants.CENTER);
-        gbc.gridy = 7;
+        gbc.gridy = 8;
+        gbc.insets = new Insets(0, 18, 10, 18);
         add(herbDesc, gbc);
 
         // Start button
@@ -91,16 +95,16 @@ public class WelcomePanel extends JPanel {
             Grass.ATTACK_POWER = attackSlider.getValue();
             Grass.DEFENSE_POWER = defenseSlider.getValue();
             Grass.MOVEMENT_POWER = movementSlider.getValue();
+            Grass.SIGHT_RANGE = sightSlider.getValue();
             onStart.run();
         });
 
-        gbc.gridy = 8;
+        gbc.gridy = 9;
         gbc.insets = new Insets(28, 90, 40, 90);
         add(startButton, gbc);
     }
 
     private JPanel makeSliderBlock(String name, String description, JSlider slider) {
-
         JPanel block = new JPanel();
         block.setBackground(new Color(25, 25, 25));
         block.setBorder(BorderFactory.createCompoundBorder(

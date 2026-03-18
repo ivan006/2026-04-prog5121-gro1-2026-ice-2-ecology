@@ -8,9 +8,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class Grass {
 
     // Stats (set by player before sim starts)
-    public static int ATTACK_POWER = 5; // attack rate (1-10)
-    public static int DEFENSE_POWER = 5; // shield strength (1-10)
-    public static int MOVEMENT_POWER = 5; // travel speed (1-10)
+    public static int ATTACK_POWER = 5;
+    public static int DEFENSE_POWER = 5;
+    public static int MOVEMENT_POWER = 5;
+    public static int SIGHT_RANGE = 5;
 
     // Energy
     private static final int MAX_ENERGY = 20;
@@ -81,7 +82,7 @@ public class Grass {
 
     private void moveTowardTarget(Tile[][] grid) {
         // Check every tick if there's still somewhere to go within 5 tiles
-        if (findNearestUnclaimedTile(grid, 5) == null) {
+        if (findNearestUnclaimedTile(grid, SIGHT_RANGE) == null) {
             triggerDeath();
             return;
         }
@@ -131,7 +132,7 @@ public class Grass {
     }
 
     private void reproduce(Tile[][] grid, List<Grass> grassList) {
-        int[] nearest = findNearestUnclaimedTile(grid, 5);
+        int[] nearest = findNearestUnclaimedTile(grid, SIGHT_RANGE);
         if (nearest == null)
             return;
 
@@ -145,7 +146,7 @@ public class Grass {
         offspring.energy = MAX_ENERGY / 2;
 
         // Check from offspring's perspective
-        if (offspring.findNearestUnclaimedTile(grid, 5) == null) {
+        if (offspring.findNearestUnclaimedTile(grid, SIGHT_RANGE) == null) {
             offspring.triggerDeath();
         }
 
@@ -212,36 +213,27 @@ public class Grass {
     }
 
     private void drawBars(Graphics2D g, int x, int y) {
-
-        int barWidth = FPSJFrame.TILE_SIZE - 6; // wide bar
+        int barWidth = FPSJFrame.TILE_SIZE / 2 - 2;
         int barHeight = 3;
+        int barX = x + 1;
 
-        int centerX = x + FPSJFrame.TILE_SIZE / 2;
-        int barX = centerX - barWidth / 2; // center the bar
-
+        // Shield bar (top)
         int shieldBarY = y - 10;
-
-        // Shield bar
         g.setColor(Color.DARK_GRAY);
         g.fillRect(barX, shieldBarY, barWidth, barHeight);
-
         g.setColor(new Color(80, 160, 255));
         int shieldFill = (int) ((shield / (float) DEFENSE_POWER) * barWidth);
         g.fillRect(barX, shieldBarY, shieldFill, barHeight);
 
-        // Energy bar
-        int energyBarY = shieldBarY + barHeight + 2;
-
+        // Energy bar (below shield bar)
+        int energyBarY = shieldBarY + barHeight + 1;
         g.setColor(Color.DARK_GRAY);
         g.fillRect(barX, energyBarY, barWidth, barHeight);
-
         float energyRatio = Math.min(1f, Math.max(0f, energy / (float) MAX_ENERGY));
-
         Color energyColor = new Color(
                 (int) ((1 - energyRatio) * 200),
                 (int) (energyRatio * 200),
                 0);
-
         g.setColor(energyColor);
         g.fillRect(barX, energyBarY, (int) (energyRatio * barWidth), barHeight);
     }
