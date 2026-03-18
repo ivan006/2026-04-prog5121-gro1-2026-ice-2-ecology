@@ -9,6 +9,14 @@ public class GraphModal {
     private boolean visible = false;
     private int closeBtnX, closeBtnY, closeBtnSize = 28;
 
+    // Shared timeline pagination
+    private int currentPage = 0;
+    private boolean userNavigated = false;
+
+    // Pagination button bounds
+    private int prevBtnX, prevBtnY, nextBtnX, nextBtnY;
+    private static final int BTN_W = 70, BTN_H = 22;
+
     private final OrganismGraph grassGraph = new OrganismGraph("Grass", new Color(80, 240, 80), true);
     private final OrganismGraph herbGraph = new OrganismGraph("Herbivore", new Color(220, 200, 80), false);
     private final OrganismGraph carnGraph = new OrganismGraph("Carnivore", new Color(220, 80, 80), false);
@@ -20,18 +28,13 @@ public class GraphModal {
     private int totalSamples = 0;
 
     // ---------------------------------------------------------------
-    // Inner class: one graph panel for one organism type
+    // Inner class: one graph panel — no pagination knowledge
     // ---------------------------------------------------------------
     public static class OrganismGraph {
         final String name;
         final Color color;
         boolean active;
-
         private final List<Integer> allSamples = new ArrayList<>();
-        private int currentPage = 0; // 0 = latest page
-
-        // Cached button bounds for click detection
-        int prevBtnX, prevBtnY, nextBtnX, nextBtnY, btnW = 28, btnH = 20;
 
         OrganismGraph(String name, Color color, boolean active) {
             this.name = name;
@@ -41,41 +44,21 @@ public class GraphModal {
 
         void addSample(int val) {
             allSamples.add(val);
-            // Auto-advance to latest page unless user has manually navigated back
-            if (!userNavigated)
-                currentPage = totalPages() - 1;
         }
-
-        boolean userNavigated = false;
 
         int totalPages() {
             return Math.max(1, (int) Math.ceil(allSamples.size() / (double) PAGE_SAMPLES));
         }
 
-        // page 0 = oldest, last page = most recent
-        List<Integer> pageSlice() {
-            int start = currentPage * PAGE_SAMPLES;
+        List<Integer> pageSlice(int page) {
+            int start = page * PAGE_SAMPLES;
             int end = Math.min(start + PAGE_SAMPLES, allSamples.size());
             if (start >= allSamples.size())
                 return new ArrayList<>();
             return new ArrayList<>(allSamples.subList(start, end));
         }
 
-        int pageStartSecond() {
-            return currentPage * PAGE_SAMPLES;
-        }
-
-        boolean onPrevClick(int mx, int my) {
-            return mx >= prevBtnX && mx <= prevBtnX + btnW &&
-                    my >= prevBtnY && my <= prevBtnY + btnH;
-        }
-
-        boolean onNextClick(int mx, int my) {
-            return mx >= nextBtnX && mx <= nextBtnX + btnW &&
-                    my >= nextBtnY && my <= nextBtnY + btnH;
-        }
-
-        void draw(Graphics2D g, int x, int y, int w, int h) {
+        void draw(Graphics2D g, int x, int y, int w, int h, int page, int startSec) {
             // Panel background
             g.setColor(new Color(18, 18, 18));
             g.fillRoundRect(x, y, w, h, 10, 10);
@@ -94,7 +77,7 @@ public class GraphModal {
                 return;
             }
 
-            List<Integer> slice = pageSlice();
+            List<Integer> slice = pageSlice(page);
             if (slice.size() < 2) {
                 g.setFont(new Font("Monospaced", Font.ITALIC, 12));
                 g.setColor(new Color(100, 100, 100));
@@ -102,22 +85,18 @@ public class GraphModal {
                 return;
             }
 
-            int padL = 58, padR = 16, padT = 36, padB = 44;
+            int padL = 58, padR = 16, padT = 36, padB = 28;
             int gx = x + padL;
             int gy = y + padT;
             int gw = w - padL - padR;
             int gh = h - padT - padB;
 
-            // Y axis max defaults to total tile count (max possible population)
             int maxVal = (int) (FPSJFrame.GRID_COLS * FPSJFrame.GRID_ROWS * 1.3);
             for (int v : slice)
                 if (v > maxVal)
                     maxVal = v;
 
-            // Page time bounds
-            int startSec = pageStartSecond();
-
-            // Y grid — thick every 500, fine every 50
+            // Y grid — thick every 250, fine every 50
             g.setFont(new Font("Monospaced", Font.PLAIN, 11));
             for (int val = 0; val <= maxVal; val += 50) {
                 int lineY = gy + gh - val * gh / maxVal;
@@ -135,7 +114,7 @@ public class GraphModal {
             }
             g.setStroke(new BasicStroke(1));
 
-            // X grid — thick every 30s, fine every 5s
+            // X grid — thick every 15s, fine every 5s
             for (int sec = 0; sec <= PAGE_SAMPLES; sec += 5) {
                 int lineX = gx + sec * gw / PAGE_SAMPLES;
                 if (lineX < gx || lineX > gx + gw)
@@ -171,41 +150,6 @@ public class GraphModal {
                 g.drawLine(x1, y1, x2, y2);
             }
             g.setStroke(new BasicStroke(1));
-
-            // Pagination
-            int pages = totalPages();
-            int paginY = y + h - btnH - 6;
-            int midX = x + w / 2;
-
-            // Page label
-            g.setFont(new Font("Monospaced", Font.PLAIN, 11));
-            g.setColor(new Color(160, 160, 160));
-            String pageLabel = "Page " + (currentPage + 1) + " / " + pages + "  (2 min)";
-            FontMetrics fm = g.getFontMetrics();
-            g.drawString(pageLabel, midX - fm.stringWidth(pageLabel) / 2, paginY + 14);
-
-            // < = older (lower page index)
-            prevBtnX = midX - 90;
-            prevBtnY = paginY;
-            boolean canPrev = currentPage > 0;
-            drawPageBtn(g, prevBtnX, prevBtnY, btnW, btnH, "< older", canPrev);
-
-            // > = newer (higher page index)
-            nextBtnX = midX + 30;
-            nextBtnY = paginY;
-            boolean canNext = currentPage < pages - 1;
-            drawPageBtn(g, nextBtnX, nextBtnY, btnW + 14, btnH, "newer >", canNext);
-        }
-
-        private void drawPageBtn(Graphics2D g, int bx, int by, int bw, int bh,
-                String label, boolean enabled) {
-            g.setColor(enabled ? new Color(50, 50, 50) : new Color(25, 25, 25));
-            g.fillRoundRect(bx, by, bw, bh, 5, 5);
-            g.setColor(enabled ? new Color(140, 140, 140) : new Color(55, 55, 55));
-            g.drawRoundRect(bx, by, bw, bh, 5, 5);
-            g.setFont(new Font("Monospaced", Font.BOLD, 12));
-            g.setColor(enabled ? Color.WHITE : new Color(60, 60, 60));
-            g.drawString(label, bx + bw / 2 - 4, by + bh - 5);
         }
     }
 
@@ -216,7 +160,18 @@ public class GraphModal {
             ticksSinceLastSample = 0;
             totalSamples++;
             grassGraph.addSample(grassPop);
+            if (!herbGraph.active)
+                herbGraph.addSample(0);
+            if (!carnGraph.active)
+                carnGraph.addSample(0);
+            // Auto-advance to latest page unless user navigated back
+            if (!userNavigated)
+                currentPage = totalPages() - 1;
         }
+    }
+
+    int totalPages() {
+        return Math.max(1, (int) Math.ceil(totalSamples / (double) PAGE_SAMPLES));
     }
 
     public void toggle() {
@@ -230,22 +185,24 @@ public class GraphModal {
     public void onClick(int mx, int my) {
         if (!visible)
             return;
+
         // Close button
         if (mx >= closeBtnX && mx <= closeBtnX + closeBtnSize &&
                 my >= closeBtnY && my <= closeBtnY + closeBtnSize) {
             visible = false;
             return;
         }
-        for (OrganismGraph g : new OrganismGraph[] { grassGraph, herbGraph, carnGraph }) {
-            if (!g.active)
-                continue;
-            if (g.onPrevClick(mx, my) && g.currentPage > 0) {
-                g.currentPage--;
-                g.userNavigated = true;
-            } else if (g.onNextClick(mx, my) && g.currentPage < g.totalPages() - 1) {
-                g.currentPage++;
-                g.userNavigated = (g.currentPage < g.totalPages() - 1);
-            }
+
+        // Shared pagination
+        if (mx >= prevBtnX && mx <= prevBtnX + BTN_W &&
+                my >= prevBtnY && my <= prevBtnY + BTN_H && currentPage > 0) {
+            currentPage--;
+            userNavigated = true;
+        } else if (mx >= nextBtnX && mx <= nextBtnX + BTN_W &&
+                my >= nextBtnY && my <= nextBtnY + BTN_H &&
+                currentPage < totalPages() - 1) {
+            currentPage++;
+            userNavigated = (currentPage < totalPages() - 1);
         }
     }
 
@@ -258,7 +215,7 @@ public class GraphModal {
         int w = panelWidth - margin * 2;
         int h = panelHeight - margin * 2;
 
-        // Modal background — fully opaque
+        // Modal background
         g.setColor(new Color(12, 12, 12));
         g.fillRoundRect(x, y, w, h, 16, 16);
         g.setColor(new Color(80, 80, 80));
@@ -280,21 +237,53 @@ public class GraphModal {
         g.setColor(Color.WHITE);
         g.drawString("X", closeBtnX + 8, closeBtnY + 20);
 
-        // Grid layout
+        // Shared pagination bar
+        int pages = totalPages();
+        int barY = y + 48;
+        int midX = x + w / 2;
+
+        prevBtnX = midX - BTN_W - 80;
+        prevBtnY = barY;
+        drawBtn(g, prevBtnX, prevBtnY, BTN_W, BTN_H, "< older", currentPage > 0);
+
+        String pageLabel = "Page " + (currentPage + 1) + " / " + pages + "  (2 min)";
+        g.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        g.setColor(new Color(180, 180, 180));
+        FontMetrics fm = g.getFontMetrics();
+        g.drawString(pageLabel, midX - fm.stringWidth(pageLabel) / 2, barY + 15);
+
+        nextBtnX = midX + 80;
+        nextBtnY = barY;
+        drawBtn(g, nextBtnX, nextBtnY, BTN_W, BTN_H, "newer >", currentPage < pages - 1);
+
+        // Graph grid
         OrganismGraph[] graphs = { grassGraph, herbGraph, carnGraph };
         int cols = 2;
         int rows = (int) Math.ceil(graphs.length / (double) cols);
-        int padX = 20, padY = 20;
-        int startY = y + 52;
+        int padX = 20, padY = 12;
+        int startY = barY + BTN_H + padY;
         int cellW = (w - padX * (cols + 1)) / cols;
-        int cellH = (h - 52 - padY * (rows + 1)) / rows;
+        int cellH = (h - (startY - y) - padY * (rows + 1)) / rows;
+        int startSec = currentPage * PAGE_SAMPLES;
 
         for (int i = 0; i < graphs.length; i++) {
             int col = i % cols;
             int row = i / cols;
             int cellX = x + padX + col * (cellW + padX);
             int cellY = startY + padY + row * (cellH + padY);
-            graphs[i].draw(g, cellX, cellY, cellW, cellH);
+            graphs[i].draw(g, cellX, cellY, cellW, cellH, currentPage, startSec);
         }
+    }
+
+    private void drawBtn(Graphics2D g, int bx, int by, int bw, int bh,
+            String label, boolean enabled) {
+        g.setColor(enabled ? new Color(50, 50, 50) : new Color(25, 25, 25));
+        g.fillRoundRect(bx, by, bw, bh, 5, 5);
+        g.setColor(enabled ? new Color(140, 140, 140) : new Color(55, 55, 55));
+        g.drawRoundRect(bx, by, bw, bh, 5, 5);
+        g.setFont(new Font("Monospaced", Font.BOLD, 11));
+        g.setColor(enabled ? Color.WHITE : new Color(60, 60, 60));
+        FontMetrics fm = g.getFontMetrics();
+        g.drawString(label, bx + (bw - fm.stringWidth(label)) / 2, by + bh - 5);
     }
 }
