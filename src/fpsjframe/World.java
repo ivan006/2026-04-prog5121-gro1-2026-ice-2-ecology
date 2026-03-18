@@ -76,6 +76,10 @@ public class World implements Runnable {
                 centerRow, centerCol));
     }
 
+    // Elapsed time — only accumulates while RUNNING
+    private long elapsedMs = 0;
+    private long lastResumeMs = 0;
+
     public void onTileClaimed() {
         claimedCount++;
         if (claimedCount >= GRID_ROWS * GRID_COLS)
@@ -88,6 +92,7 @@ public class World implements Runnable {
 
     // Start the background thread
     public void startThread() {
+        lastResumeMs = System.currentTimeMillis();
         status = Status.RUNNING;
         simThread = new Thread(this, "world-" + id);
         simThread.setDaemon(true);
@@ -95,11 +100,15 @@ public class World implements Runnable {
     }
 
     public void pause() {
+        if (status == Status.RUNNING) {
+            elapsedMs += System.currentTimeMillis() - lastResumeMs;
+        }
         status = Status.PAUSED;
     }
 
     public void resume() {
         if (status == Status.PAUSED) {
+            lastResumeMs = System.currentTimeMillis();
             status = Status.RUNNING;
             if (simThread == null || !simThread.isAlive()) {
                 simThread = new Thread(this, "world-" + id);
@@ -162,6 +171,16 @@ public class World implements Runnable {
 
     public Status getStatus() {
         return status;
+    }
+
+    public String getElapsedTime() {
+        long total = elapsedMs;
+        if (status == Status.RUNNING)
+            total += System.currentTimeMillis() - lastResumeMs;
+        long s = (total / 1000) % 60;
+        long m = (total / 60000) % 60;
+        long h = total / 3600000;
+        return String.format("%02d:%02d:%02d", h, m, s);
     }
 
     public int getGrassPopulation() {
