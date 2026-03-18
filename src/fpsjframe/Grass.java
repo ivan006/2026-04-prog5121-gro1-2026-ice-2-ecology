@@ -150,6 +150,35 @@ public class Grass {
         grassList.add(offspring);
     }
 
+    // ── Damage ────────────────────────────────────────────────────────────────
+
+    /**
+     * Called by a Prey (or future Carnivore attacking Prey) to deal damage.
+     *
+     * Each hit reduces the shield protecting the current top energy unit.
+     * When the shield is fully depleted, one energy unit is consumed and the
+     * shield resets to DEFENSE_POWER for the next unit.
+     * If the last energy unit is destroyed the grass triggers its death/fade.
+     *
+     * @param attackPower the attacker's ATTACK_POWER stat
+     * @return true if this Grass died from this hit
+     */
+    public boolean takeDamage(int attackPower) {
+        if (dead) return false;
+        shield -= attackPower;
+        if (shield <= 0) {
+            energy--;
+            shield = DEFENSE_POWER; // reset shield for the next energy unit
+            if (energy <= 0) {
+                triggerDeath();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ── Tile search ───────────────────────────────────────────────────────────
+
     private static final java.util.Random rng = new java.util.Random();
 
     private int[] findNearestUnclaimedTile(Tile[][] grid, double maxDist) {

@@ -13,8 +13,12 @@ public class Hud {
         return graphModal;
     }
 
-    public void tick(int grassPop) {
-        graphModal.tick(grassPop);
+    /**
+     * @param grassPop live grass count this tick
+     * @param preyPop  live prey count this tick
+     */
+    public void tick(int grassPop, int preyPop) {
+        graphModal.tick(grassPop, preyPop);
     }
 
     public void toggleGraph() {
@@ -30,5 +34,6 @@ public class Hud {
     }
 
     public void draw(Graphics2D g, int panelWidth, int panelHeight) {
-        /* modal is a real JPanel now */ }
+        /* modal is a real JPanel now */
+    }
 }
