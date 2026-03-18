@@ -12,58 +12,110 @@ public class SimPanel extends JPanel {
     private int hoverRow = -1;
     private int hoverCol = -1;
 
-    // Repaint timer so world keeps rendering even though it ticks itself
     private Timer repaintTimer;
 
-    // Exit / pause button bounds
-    private static final int EXIT_BTN_W = 70, EXIT_BTN_H = 26;
-    private int exitBtnX, exitBtnY, pauseBtnX, pauseBtnY, pauseBtnW, pauseBtnH;
+    // The canvas where the simulation is drawn
+    private final JPanel canvas;
+
+    // Real Swing buttons overlaid on top
+    private final JButton exitBtn;
+    private final JButton pauseBtn;
+    private final JButton graphsBtn;
+    private final JLabel statusLabel;
 
     public SimPanel(World world, Runnable onExit) {
         this.world = world;
         this.onExit = onExit;
 
+        setLayout(new BorderLayout());
         setPreferredSize(new Dimension(FPSJFrame.WIDTH, FPSJFrame.HEIGHT));
-        setBackground(Color.BLACK);
         setFocusable(true);
 
-        addMouseMotionListener(new MouseMotionAdapter() {
+        // Top bar with real Swing components
+        JPanel topBar = new JPanel(new BorderLayout(8, 0));
+        topBar.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
+
+        statusLabel = new JLabel(world.getName());
+        statusLabel.setFont(new Font("Monospaced", Font.BOLD, 13));
+        topBar.add(statusLabel, BorderLayout.WEST);
+
+        JPanel rightBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        rightBtns.setOpaque(false);
+
+        graphsBtn = new JButton("Graphs");
+        graphsBtn.putClientProperty("JButton.buttonType", "borderless");
+        graphsBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        graphsBtn.addActionListener(e -> {
+            world.hud.toggleGraph();
+            repaint();
+        });
+
+        pauseBtn = new JButton();
+        pauseBtn.putClientProperty("JButton.buttonType", "borderless");
+        pauseBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        pauseBtn.addActionListener(e -> {
+            if (world.getStatus() == World.Status.RUNNING)
+                world.pause();
+            else
+                world.resume();
+            updateTopBar();
+        });
+
+        exitBtn = new JButton("← Exit");
+        exitBtn.putClientProperty("JButton.buttonType", "borderless");
+        exitBtn.setForeground(new Color(200, 80, 80));
+        exitBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        exitBtn.addActionListener(e -> {
+            stopRepaint();
+            onExit.run();
+        });
+
+        rightBtns.add(graphsBtn);
+        rightBtns.add(pauseBtn);
+        rightBtns.add(exitBtn);
+        topBar.add(rightBtns, BorderLayout.EAST);
+
+        updateTopBar();
+        add(topBar, BorderLayout.NORTH);
+
+        // Canvas — pure paintComponent for simulation
+        canvas = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g;
+                drawGrid(g2);
+                for (Grass grass : world.grassList) {
+                    grass.draw(g2, hoverRow, hoverCol);
+                }
+                world.hud.draw(g2, world.getGrassPopulation(), getWidth(), getHeight());
+            }
+        };
+        canvas.setBackground(Color.BLACK);
+        canvas.setFocusable(false);
+        canvas.addMouseMotionListener(new MouseMotionAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
                 hoverRow = e.getY() / FPSJFrame.TILE_SIZE;
                 hoverCol = e.getX() / FPSJFrame.TILE_SIZE;
             }
         });
-
-        addMouseListener(new MouseAdapter() {
+        canvas.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                int mx = e.getX(), my = e.getY();
-                // Exit button
-                if (mx >= exitBtnX && mx <= exitBtnX + EXIT_BTN_W &&
-                        my >= exitBtnY && my <= exitBtnY + EXIT_BTN_H) {
-                    stopRepaint();
-                    onExit.run();
-                    return;
-                }
-                // Pause / Resume button
-                if (mx >= pauseBtnX && mx <= pauseBtnX + pauseBtnW &&
-                        my >= pauseBtnY && my <= pauseBtnY + pauseBtnH) {
-                    if (world.getStatus() == World.Status.RUNNING)
-                        world.pause();
-                    else
-                        world.resume();
-                    return;
-                }
-                world.hud.onClick(mx, my);
+                world.hud.onClick(e.getX(), e.getY());
             }
         });
+        add(canvas, BorderLayout.CENTER);
 
+        // Keyboard shortcuts
         addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_G)
+                if (e.getKeyCode() == KeyEvent.VK_G) {
                     world.hud.toggleGraph();
+                    repaint();
+                }
                 if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
                     stopRepaint();
                     onExit.run();
@@ -71,31 +123,24 @@ public class SimPanel extends JPanel {
             }
         });
 
-        // Repaint at 60fps — world ticks itself
-        repaintTimer = new Timer(16, e -> repaint());
+        repaintTimer = new Timer(16, e -> {
+            repaint();
+            updateTopBar();
+        });
         repaintTimer.start();
+    }
+
+    private void updateTopBar() {
+        boolean paused = world.getStatus() == World.Status.PAUSED;
+        statusLabel.setText(world.getName() + "   " + (paused ? "⏸ PAUSED" : "● RUNNING"));
+        statusLabel.setForeground(paused ? new Color(200, 160, 40) : new Color(80, 200, 80));
+        pauseBtn.setText(paused ? "▶ Resume" : "⏸ Pause");
+        pauseBtn.setForeground(paused ? new Color(80, 200, 80) : new Color(200, 160, 40));
     }
 
     private void stopRepaint() {
         if (repaintTimer != null)
             repaintTimer.stop();
-    }
-
-    @Override
-    protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g;
-
-        drawGrid(g2);
-
-        for (Grass grass : world.grassList) {
-            grass.draw(g2, hoverRow, hoverCol);
-        }
-
-        int pop = world.getGrassPopulation();
-        world.hud.draw(g2, pop, FPSJFrame.WIDTH, FPSJFrame.HEIGHT);
-
-        drawTopBar(g2);
     }
 
     private void drawGrid(Graphics2D g) {
@@ -109,39 +154,5 @@ public class SimPanel extends JPanel {
                 g.drawRect(x, y, FPSJFrame.TILE_SIZE, FPSJFrame.TILE_SIZE);
             }
         }
-    }
-
-    private void drawTopBar(Graphics2D g) {
-        boolean paused = world.getStatus() == World.Status.PAUSED;
-
-        // World name + status — top left
-        g.setFont(new Font("Monospaced", Font.BOLD, 13));
-        g.setColor(new Color(160, 160, 160));
-        String label = world.getName() + "  " + (paused ? "⏸ PAUSED" : "● RUNNING");
-        g.drawString(label, 14, 20);
-
-        // Pause / Resume button — top right
-        pauseBtnW = 90;
-        pauseBtnH = 26;
-        pauseBtnX = FPSJFrame.WIDTH - pauseBtnW - 14;
-        pauseBtnY = 8;
-        g.setColor(paused ? new Color(40, 80, 20) : new Color(60, 50, 10));
-        g.fillRoundRect(pauseBtnX, pauseBtnY, pauseBtnW, pauseBtnH, 6, 6);
-        g.setColor(paused ? new Color(80, 200, 80) : new Color(220, 180, 60));
-        g.drawRoundRect(pauseBtnX, pauseBtnY, pauseBtnW, pauseBtnH, 6, 6);
-        g.setFont(new Font("Monospaced", Font.BOLD, 12));
-        g.setColor(Color.WHITE);
-        g.drawString(paused ? "▶ Resume" : "⏸ Pause", pauseBtnX + 8, pauseBtnY + 17);
-
-        // Exit button — to the left of pause button
-        exitBtnX = pauseBtnX - EXIT_BTN_W - 8;
-        exitBtnY = 8;
-        g.setColor(new Color(80, 20, 20));
-        g.fillRoundRect(exitBtnX, exitBtnY, EXIT_BTN_W, EXIT_BTN_H, 6, 6);
-        g.setColor(new Color(200, 80, 80));
-        g.drawRoundRect(exitBtnX, exitBtnY, EXIT_BTN_W, EXIT_BTN_H, 6, 6);
-        g.setFont(new Font("Monospaced", Font.BOLD, 12));
-        g.setColor(Color.WHITE);
-        g.drawString("← Exit", exitBtnX + 8, exitBtnY + 17);
     }
 }

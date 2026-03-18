@@ -96,13 +96,13 @@ public class GraphModal {
                 if (v > maxVal)
                     maxVal = v;
 
-            // Y grid — thick every 250, fine every 50
+            // Y grid — thick every 500, fine every 100
             g.setFont(new Font("Monospaced", Font.PLAIN, 11));
-            for (int val = 0; val <= maxVal; val += 50) {
+            for (int val = 0; val <= maxVal; val += 100) {
                 int lineY = gy + gh - val * gh / maxVal;
                 if (lineY < gy || lineY > gy + gh)
                     continue;
-                boolean major = (val % 250 == 0);
+                boolean major = (val % 500 == 0);
                 g.setColor(major ? new Color(70, 70, 70) : new Color(30, 30, 30));
                 g.setStroke(major ? new BasicStroke(1f) : new BasicStroke(0.5f));
                 g.drawLine(gx, lineY, gx + gw, lineY);
@@ -114,12 +114,12 @@ public class GraphModal {
             }
             g.setStroke(new BasicStroke(1));
 
-            // X grid — thick every 15s, fine every 5s
-            for (int sec = 0; sec <= PAGE_SAMPLES; sec += 5) {
+            // X grid — thick every 10s, fine every 2s
+            for (int sec = 0; sec <= PAGE_SAMPLES; sec += 2) {
                 int lineX = gx + sec * gw / PAGE_SAMPLES;
                 if (lineX < gx || lineX > gx + gw)
                     continue;
-                boolean major = (sec % 15 == 0);
+                boolean major = (sec % 10 == 0);
                 g.setColor(major ? new Color(70, 70, 70) : new Color(30, 30, 30));
                 g.setStroke(major ? new BasicStroke(1f) : new BasicStroke(0.5f));
                 g.drawLine(lineX, gy, lineX, gy + gh);
@@ -210,7 +210,7 @@ public class GraphModal {
         if (!visible)
             return;
 
-        int margin = 40;
+        int margin = 60;
         int x = margin, y = margin;
         int w = panelWidth - margin * 2;
         int h = panelHeight - margin * 2;
@@ -259,11 +259,12 @@ public class GraphModal {
         // Three stacked graph panels — equal height, shared time axis
         int innerPad = 20;
         int startY = barY + BTN_H + innerPad;
+        int endY = y + h - innerPad * 2;
         int startSec = currentPage * PAGE_SAMPLES;
         OrganismGraph[] graphs = { grassGraph, herbGraph, carnGraph };
-        int availH = h - (startY - y) - innerPad * 2;
         int gap = 10;
-        int cellH = (availH - gap * (graphs.length - 1)) / graphs.length;
+        int availH = endY - startY - gap * (graphs.length - 1);
+        int cellH = availH / graphs.length;
         int cellW = w - innerPad * 2;
 
         for (int i = 0; i < graphs.length; i++) {
@@ -294,13 +295,13 @@ public class GraphModal {
                     maxVal = v;
         }
 
-        // Y grid — thick every 250, fine every 50
+        // Y grid — thick every 500, fine every 100
         g.setFont(new Font("Monospaced", Font.PLAIN, 11));
-        for (int val = 0; val <= maxVal; val += 50) {
+        for (int val = 0; val <= maxVal; val += 100) {
             int lineY = ay + ah - val * ah / maxVal;
             if (lineY < ay || lineY > ay + ah)
                 continue;
-            boolean major = (val % 250 == 0);
+            boolean major = (val % 500 == 0);
             g.setColor(major ? new Color(70, 70, 70) : new Color(30, 30, 30));
             g.setStroke(major ? new BasicStroke(1f) : new BasicStroke(0.5f));
             g.drawLine(ax, lineY, ax + aw, lineY);
@@ -312,12 +313,12 @@ public class GraphModal {
         }
         g.setStroke(new BasicStroke(1));
 
-        // X grid — thick every 15s, fine every 5s
-        for (int sec = 0; sec <= PAGE_SAMPLES; sec += 5) {
+        // X grid — thick every 10s, fine every 2s
+        for (int sec = 0; sec <= PAGE_SAMPLES; sec += 2) {
             int lineX = ax + sec * aw / PAGE_SAMPLES;
             if (lineX < ax || lineX > ax + aw)
                 continue;
-            boolean major = (sec % 15 == 0);
+            boolean major = (sec % 10 == 0);
             g.setColor(major ? new Color(70, 70, 70) : new Color(30, 30, 30));
             g.setStroke(major ? new BasicStroke(1f) : new BasicStroke(0.5f));
             g.drawLine(lineX, ay, lineX, ay + ah);
