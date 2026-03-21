@@ -15,33 +15,35 @@ import java.util.Random;
  * is inlined so there is no external class referencing Prey by name.
  *
  * Reproduction only triggers when:
- *   1. Energy has reached MAX_ENERGY (full tank), AND
- *   2. At least two other living Prey are within SIGHT_RANGE tiles.
+ * 1. Energy has reached MAX_ENERGY (full tank), AND
+ * 2. At least two other living Prey are within SIGHT_RANGE tiles.
  */
-/*FOR NEXT TIME
--dont allow prey to stack on same time
- 
--ensure sheild is working 
-
--make bunnies die if no food within            
-    certain period of time 
-
--ensure graphs & counter is working */
+/*
+ * FOR NEXT TIME
+ * -dont allow prey to stack on same time
+ * 
+ * -ensure sheild is working
+ * 
+ * -make bunnies die if no food within
+ * certain period of time
+ * 
+ * -ensure graphs & counter is working
+ */
 public class Prey {
 
     private static final Random rng = new Random();
 
     // ── Renderer colours (previously in PreyRenderer) ────────────────────────
-    private static final Color BODY_COLOR  = new Color(190, 130, 55);
-    private static final Color EAR_COLOR   = new Color(230, 175, 100);
+    private static final Color BODY_COLOR = new Color(190, 130, 55);
+    private static final Color EAR_COLOR = new Color(230, 175, 100);
     private static final Color BELLY_COLOR = new Color(240, 210, 160);
-    private static final Color EYE_COLOR   = new Color(20, 10, 5);
+    private static final Color EYE_COLOR = new Color(20, 10, 5);
 
     // ── Stats (set by player before sim starts, applied each tick by World) ──
-    public static int ATTACK_POWER   = 5;
-    public static int DEFENSE_POWER  = 5;
+    public static int ATTACK_POWER = 5;
+    public static int DEFENSE_POWER = 5;
     public static int MOVEMENT_POWER = 5;
-    public static int SIGHT_RANGE    = 5;
+    public static int SIGHT_RANGE = 5;
 
     // ── Energy ──
     private static final int MAX_ENERGY = 20;
@@ -104,8 +106,10 @@ public class Prey {
 
     // ── Interval helpers ─────────────────────────────────────────────────────
 
-    /** 150 / AP gives a default of 30 ticks per bite — slower than the original
-     *  90/AP=18 that let three synchronised prey kill one grass in 1.2 seconds. */
+    /**
+     * 150 / AP gives a default of 30 ticks per bite — slower than the original
+     * 90/AP=18 that let three synchronised prey kill one grass in 1.2 seconds.
+     */
     private int attackInterval() {
         return Math.max(1, (int) (150.0 / ATTACK_POWER));
     }
@@ -118,7 +122,8 @@ public class Prey {
 
     public void tick(List<Grass> grassList, List<Prey> preyList) {
         if (dead) {
-            if (fadeTicksRemaining > 0) fadeTicksRemaining--;
+            if (fadeTicksRemaining > 0)
+                fadeTicksRemaining--;
             return;
         }
 
@@ -133,7 +138,8 @@ public class Prey {
             }
         }
 
-        if (reproductionCooldown > 0) reproductionCooldown--;
+        if (reproductionCooldown > 0)
+            reproductionCooldown--;
 
         updateCurrentTile();
 
@@ -208,7 +214,8 @@ public class Prey {
         double maxDistSq = maxDist * maxDist;
 
         for (Grass g : grassList) {
-            if (!g.isSettled() || g.isDying()) continue;
+            if (!g.isSettled() || g.isDying())
+                continue;
             double dx = g.getPx() - px;
             double dy = g.getPy() - py;
             double dSq = dx * dx + dy * dy;
@@ -227,10 +234,12 @@ public class Prey {
         double maxDist = SIGHT_RANGE * (double) FPSJFrame.TILE_SIZE;
         double maxDistSq = maxDist * maxDist;
         for (Prey p : preyList) {
-            if (p == this || p.isDying()) continue;
+            if (p == this || p.isDying())
+                continue;
             double dx = p.px - px;
             double dy = p.py - py;
-            if (dx * dx + dy * dy <= maxDistSq) count++;
+            if (dx * dx + dy * dy <= maxDistSq)
+                count++;
         }
         return count;
     }
@@ -320,12 +329,12 @@ public class Prey {
 
         // Left ear
         g.setColor(EAR_COLOR);
-        g.fillPolygon(new int[]{ cx - 4, cx - 2, cx - 1 },
-                      new int[]{ bodyTop, bodyTop - 5, bodyTop }, 3);
+        g.fillPolygon(new int[] { cx - 4, cx - 2, cx - 1 },
+                new int[] { bodyTop, bodyTop - 5, bodyTop }, 3);
 
         // Right ear
-        g.fillPolygon(new int[]{ cx + 1, cx + 3, cx + 5 },
-                      new int[]{ bodyTop, bodyTop - 5, bodyTop }, 3);
+        g.fillPolygon(new int[] { cx + 1, cx + 3, cx + 5 },
+                new int[] { bodyTop, bodyTop - 5, bodyTop }, 3);
 
         // Eye
         g.setColor(EYE_COLOR);
@@ -333,9 +342,9 @@ public class Prey {
     }
 
     private void drawBars(Graphics2D g, int x, int y) {
-        int barWidth  = FPSJFrame.TILE_SIZE / 2 - 2;
+        int barWidth = FPSJFrame.TILE_SIZE / 2 - 2;
         int barHeight = 3;
-        int barX      = x + 1;
+        int barX = x + 1;
 
         // Shield bar
         int shieldBarY = y - 10;
@@ -355,15 +364,39 @@ public class Prey {
 
     // ── Getters ───────────────────────────────────────────────────────────────
 
-    public float getPx()          { return px; }
-    public float getPy()          { return py; }
-    public int   getCurrentRow()  { return currentRow; }
-    public int   getCurrentCol()  { return currentCol; }
+    public float getPx() {
+        return px;
+    }
 
-    public float getFadeAlpha()   { return fadeTicksRemaining / (float) FADE_DURATION; }
-    public float getEnergyRatio() { return Math.min(1f, Math.max(0f, energy / (float) MAX_ENERGY)); }
-    public float getShieldRatio() { return Math.min(1f, Math.max(0f, shield / (float) DEFENSE_POWER)); }
+    public float getPy() {
+        return py;
+    }
 
-    public boolean isDead()  { return dead && fadeTicksRemaining <= 0; }
-    public boolean isDying() { return dead; }
+    public int getCurrentRow() {
+        return currentRow;
+    }
+
+    public int getCurrentCol() {
+        return currentCol;
+    }
+
+    public float getFadeAlpha() {
+        return fadeTicksRemaining / (float) FADE_DURATION;
+    }
+
+    public float getEnergyRatio() {
+        return Math.min(1f, Math.max(0f, energy / (float) MAX_ENERGY));
+    }
+
+    public float getShieldRatio() {
+        return Math.min(1f, Math.max(0f, shield / (float) DEFENSE_POWER));
+    }
+
+    public boolean isDead() {
+        return dead && fadeTicksRemaining <= 0;
+    }
+
+    public boolean isDying() {
+        return dead;
+    }
 }
