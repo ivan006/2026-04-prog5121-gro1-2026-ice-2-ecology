@@ -7,12 +7,9 @@ import java.util.Random;
 /**
  * Prey — the herbivore trophic layer.
  *
- * Drawing is handled directly inside this class (no separate PreyRenderer)
- * to avoid the circular-reference compilation problem where PreyRenderer.java
- * gets compiled before Prey.java is resolved, causing javac to type the
- * parameter as Object in the bytecode and producing a NoSuchMethodError at
- * runtime. This mirrors the pattern used by GrassRenderer except the renderer
- * is inlined so there is no external class referencing Prey by name.
+ * Drawing is delegated to PreyRenderer, following the same pattern as
+ * GrassRenderer. This resolves the circular-reference compilation problem
+ * noted in the original version.
  *
  * Reproduction only triggers when:
  * 1. Energy has reached MAX_ENERGY (full tank), AND
@@ -32,12 +29,7 @@ import java.util.Random;
 public class Prey {
 
     private static final Random rng = new Random();
-
-    // ── Renderer colours (previously in PreyRenderer) ────────────────────────
-    private static final Color BODY_COLOR = new Color(190, 130, 55);
-    private static final Color EAR_COLOR = new Color(230, 175, 100);
-    private static final Color BELLY_COLOR = new Color(240, 210, 160);
-    private static final Color EYE_COLOR = new Color(20, 10, 5);
+    private static final PreyRenderer renderer = new PreyRenderer();
 
     // ── Stats (set by player before sim starts, applied each tick by World) ──
     public static int ATTACK_POWER = 5;
@@ -289,77 +281,10 @@ public class Prey {
         fadeTicksRemaining = FADE_DURATION;
     }
 
-    // ── Rendering (inlined — no separate PreyRenderer class) ─────────────────
+    // ── Rendering ─────────────────────────────────────────────────────────────
 
     public void draw(Graphics2D g, int hoverRow, int hoverCol) {
-        // Prey renders in the top-right quadrant of its current tile,
-        // so it doesn't overlap GrassRenderer which uses the top-left.
-        int tileHalf = FPSJFrame.TILE_SIZE / 2;
-        int drawX = (int) px + tileHalf;
-        int drawY = (int) py;
-        int cx = drawX + tileHalf / 2;
-        int cy = drawY + tileHalf / 2;
-
-        Composite original = g.getComposite();
-        if (dead && fadeTicksRemaining > 0) {
-            float alpha = fadeTicksRemaining / (float) FADE_DURATION;
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-        }
-
-        drawCreature(g, cx, cy);
-
-        if (currentRow == hoverRow && currentCol == hoverCol && !dead) {
-            drawBars(g, drawX, drawY);
-        }
-
-        g.setComposite(original);
-    }
-
-    private void drawCreature(Graphics2D g, int cx, int cy) {
-        int bw = 11, bh = 7;
-        int bodyTop = cy - bh / 2 + 2;
-
-        // Body
-        g.setColor(BODY_COLOR);
-        g.fillOval(cx - bw / 2, bodyTop, bw, bh);
-
-        // Belly highlight
-        g.setColor(BELLY_COLOR);
-        g.fillOval(cx - bw / 2 + 1, bodyTop + bh / 2, bw - 2, bh / 2);
-
-        // Left ear
-        g.setColor(EAR_COLOR);
-        g.fillPolygon(new int[] { cx - 4, cx - 2, cx - 1 },
-                new int[] { bodyTop, bodyTop - 5, bodyTop }, 3);
-
-        // Right ear
-        g.fillPolygon(new int[] { cx + 1, cx + 3, cx + 5 },
-                new int[] { bodyTop, bodyTop - 5, bodyTop }, 3);
-
-        // Eye
-        g.setColor(EYE_COLOR);
-        g.fillOval(cx + 2, bodyTop + 1, 2, 2);
-    }
-
-    private void drawBars(Graphics2D g, int x, int y) {
-        int barWidth = FPSJFrame.TILE_SIZE / 2 - 2;
-        int barHeight = 3;
-        int barX = x + 1;
-
-        // Shield bar
-        int shieldBarY = y - 10;
-        g.setColor(Color.DARK_GRAY);
-        g.fillRect(barX, shieldBarY, barWidth, barHeight);
-        g.setColor(new Color(80, 160, 255));
-        g.fillRect(barX, shieldBarY, (int) (getShieldRatio() * barWidth), barHeight);
-
-        // Energy bar
-        int energyBarY = shieldBarY + barHeight + 1;
-        g.setColor(Color.DARK_GRAY);
-        g.fillRect(barX, energyBarY, barWidth, barHeight);
-        float er = getEnergyRatio();
-        g.setColor(new Color((int) ((1 - er) * 200), (int) (er * 200), 0));
-        g.fillRect(barX, energyBarY, (int) (er * barWidth), barHeight);
+        renderer.draw(g, this, hoverRow, hoverCol);
     }
 
     // ── Getters ───────────────────────────────────────────────────────────────
