@@ -16,6 +16,7 @@ public class SimPanel extends JPanel {
 
     private final JLabel statusLabel;
     private final JLabel grassLabel;
+    private final JLabel preyLabel;   // NEW — shows live herbivore population
     private final JLabel timeLabel;
     private final JButton pauseBtn;
     private final JButton graphsBtn;
@@ -38,12 +39,20 @@ public class SimPanel extends JPanel {
 
         JPanel centerInfo = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 0));
         centerInfo.setOpaque(false);
+
         grassLabel = new JLabel();
         grassLabel.setFont(new Font("Monospaced", Font.BOLD, 13));
         grassLabel.setForeground(new Color(80, 200, 80));
+
+        preyLabel = new JLabel();
+        preyLabel.setFont(new Font("Monospaced", Font.BOLD, 13));
+        preyLabel.setForeground(new Color(200, 145, 55));  // warm brown to match renderer
+
         timeLabel = new JLabel();
         timeLabel.setFont(new Font("Monospaced", Font.PLAIN, 13));
+
         centerInfo.add(grassLabel);
+        centerInfo.add(preyLabel);
         centerInfo.add(timeLabel);
         topBar.add(centerInfo, BorderLayout.CENTER);
 
@@ -88,7 +97,6 @@ public class SimPanel extends JPanel {
         JLayeredPane layered = new JLayeredPane() {
             @Override
             public void doLayout() {
-                // Canvas fills everything
                 for (Component c : getComponents()) {
                     if (c instanceof GraphModal)
                         continue;
@@ -104,8 +112,12 @@ public class SimPanel extends JPanel {
                 super.paintComponent(g);
                 Graphics2D g2 = (Graphics2D) g;
                 drawGrid(g2);
+                // Grass renders in the top-left quadrant of each tile
                 for (Grass grass : world.grassList)
                     grass.draw(g2, hoverRow, hoverCol);
+                // Prey renders in the top-right quadrant, moves freely
+                for (Prey prey : world.preyList)
+                    prey.draw(g2, hoverRow, hoverCol);
             }
         };
         canvas.setBackground(Color.BLACK);
@@ -169,6 +181,7 @@ public class SimPanel extends JPanel {
         pauseBtn.setText(paused ? "Resume" : "Pause");
         pauseBtn.setForeground(paused ? new Color(200, 160, 40) : new Color(80, 200, 80));
         grassLabel.setText("Grass: " + world.getGrassPopulation());
+        preyLabel.setText("Prey: "  + world.getPreyPopulation());
         timeLabel.setText("⏱  " + world.getElapsedTime());
         graphsBtn.setForeground(world.hud.isGraphVisible() ? new Color(80, 200, 80) : null);
     }
