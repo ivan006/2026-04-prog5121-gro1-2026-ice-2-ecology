@@ -16,9 +16,10 @@ public class Hud {
     /**
      * @param grassPop live grass count this tick
      * @param preyPop  live prey count this tick
+     * @param carnPop  live carnivore count this tick
      */
-    public void tick(int grassPop, int preyPop) {
-        graphModal.tick(grassPop, preyPop);
+    public void tick(int grassPop, int preyPop, int carnPop) {
+        graphModal.tick(grassPop, preyPop, carnPop);
     }
 
     public void toggleGraph() {
