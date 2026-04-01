@@ -17,9 +17,8 @@ public class GraphModal extends JPanel {
     private boolean userNavigated = false;
 
     private final OrganismGraph grassGraph = new OrganismGraph("Grass",     new Color(80, 240, 80),  true);
-    // Herbivore graph is now active — Prey is implemented
     private final OrganismGraph herbGraph  = new OrganismGraph("Herbivore", new Color(220, 175, 60), true);
-    private final OrganismGraph carnGraph  = new OrganismGraph("Carnivore", new Color(220, 80, 80),  false);
+    private final OrganismGraph carnGraph  = new OrganismGraph("Carnivore", new Color(220, 80, 80),  true);  // now active
 
     // ---------------------------------------------------------------
     // OrganismGraph — pure canvas panel, no layout knowledge
@@ -98,15 +97,13 @@ public class GraphModal extends JPanel {
 
             int maxVal = (int) (FPSJFrame.GRID_COLS * FPSJFrame.GRID_ROWS * 1.3);
             for (int v : slice)
-                if (v > maxVal)
-                    maxVal = v;
+                if (v > maxVal) maxVal = v;
 
             // Y grid — thick every 500, fine every 100
             g.setFont(new Font("Monospaced", Font.PLAIN, 10));
             for (int val = 0; val <= maxVal; val += 100) {
                 int lineY = gy + gh - val * gh / maxVal;
-                if (lineY < gy || lineY > gy + gh)
-                    continue;
+                if (lineY < gy || lineY > gy + gh) continue;
                 boolean major = (val % 500 == 0);
                 g.setColor(major ? new Color(70, 70, 70) : new Color(30, 30, 30));
                 g.setStroke(major ? new BasicStroke(1f) : new BasicStroke(0.5f));
@@ -122,8 +119,7 @@ public class GraphModal extends JPanel {
             // X grid — thick every 10s, fine every 2s
             for (int sec = 0; sec <= PAGE_SAMPLES; sec += 2) {
                 int lineX = gx + sec * gw / PAGE_SAMPLES;
-                if (lineX < gx || lineX > gx + gw)
-                    continue;
+                if (lineX < gx || lineX > gx + gw) continue;
                 boolean major = (sec % 10 == 0);
                 g.setColor(major ? new Color(70, 70, 70) : new Color(30, 30, 30));
                 g.setStroke(major ? new BasicStroke(1f) : new BasicStroke(0.5f));
@@ -236,7 +232,6 @@ public class GraphModal extends JPanel {
 
         add(graphArea, BorderLayout.CENTER);
 
-        // Store refs for tick updates
         this.pageLabel = pageLabel;
         this.prevBtn   = prevBtn;
         this.nextBtn   = nextBtn;
@@ -264,16 +259,16 @@ public class GraphModal extends JPanel {
      *
      * @param grassPop live grass count
      * @param preyPop  live prey (herbivore) count
+     * @param carnPop  live carnivore count
      */
-    public void tick(int grassPop, int preyPop) {
+    public void tick(int grassPop, int preyPop, int carnPop) {
         ticksSinceLastSample++;
         if (ticksSinceLastSample >= SAMPLE_TICKS) {
             ticksSinceLastSample = 0;
             totalSamples++;
             grassGraph.addSample(grassPop);
-            herbGraph.addSample(preyPop);   // Prey is now active — real data
-            if (!carnGraph.active)
-                carnGraph.addSample(0);     // Carnivore placeholder unchanged
+            herbGraph.addSample(preyPop);
+            carnGraph.addSample(carnPop);   // real carnivore data
             if (!userNavigated)
                 currentPage = totalPages() - 1;
             refreshPage(pageLabel, prevBtn, nextBtn);
