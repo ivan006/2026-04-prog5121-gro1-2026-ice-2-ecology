@@ -16,9 +16,10 @@ public class GraphModal extends JPanel {
     private int currentPage = 0;
     private boolean userNavigated = false;
 
-    private final OrganismGraph grassGraph = new OrganismGraph("Grass", new Color(80, 240, 80), true);
-    private final OrganismGraph herbGraph = new OrganismGraph("Herbivore", new Color(220, 200, 80), false);
-    private final OrganismGraph carnGraph = new OrganismGraph("Carnivore", new Color(220, 80, 80), false);
+    private final OrganismGraph grassGraph = new OrganismGraph("Grass",     new Color(80, 240, 80),  true);
+    // Herbivore graph is now active — Prey is implemented
+    private final OrganismGraph herbGraph  = new OrganismGraph("Herbivore", new Color(220, 175, 60), true);
+    private final OrganismGraph carnGraph  = new OrganismGraph("Carnivore", new Color(220, 80, 80),  false);
 
     // ---------------------------------------------------------------
     // OrganismGraph — pure canvas panel, no layout knowledge
@@ -237,8 +238,8 @@ public class GraphModal extends JPanel {
 
         // Store refs for tick updates
         this.pageLabel = pageLabel;
-        this.prevBtn = prevBtn;
-        this.nextBtn = nextBtn;
+        this.prevBtn   = prevBtn;
+        this.nextBtn   = nextBtn;
     }
 
     private final JLabel pageLabel;
@@ -257,16 +258,22 @@ public class GraphModal extends JPanel {
     }
 
     // ---------------------------------------------------------------
-    public void tick(int grassPop) {
+
+    /**
+     * Called every simulation tick by Hud.
+     *
+     * @param grassPop live grass count
+     * @param preyPop  live prey (herbivore) count
+     */
+    public void tick(int grassPop, int preyPop) {
         ticksSinceLastSample++;
         if (ticksSinceLastSample >= SAMPLE_TICKS) {
             ticksSinceLastSample = 0;
             totalSamples++;
             grassGraph.addSample(grassPop);
-            if (!herbGraph.active)
-                herbGraph.addSample(0);
+            herbGraph.addSample(preyPop);   // Prey is now active — real data
             if (!carnGraph.active)
-                carnGraph.addSample(0);
+                carnGraph.addSample(0);     // Carnivore placeholder unchanged
             if (!userNavigated)
                 currentPage = totalPages() - 1;
             refreshPage(pageLabel, prevBtn, nextBtn);
@@ -283,10 +290,11 @@ public class GraphModal extends JPanel {
             refreshPage(pageLabel, prevBtn, nextBtn);
     }
 
-    // Hud.draw no longer needs to draw the modal — SimPanel handles visibility
     public void draw(Graphics2D g, int pw, int ph) {
-        /* no-op — modal is a real JPanel now */ }
+        /* no-op — modal is a real JPanel now */
+    }
 
     public void onClick(int mx, int my) {
-        /* no-op */ }
+        /* no-op */
+    }
 }
