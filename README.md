@@ -1,5 +1,38 @@
 # PROG - ICE Task 2 - Team Ecology Sim
 
+- [Section 1: System Design Overview](#section-1-system-design-overview)
+  - [Brief description](#brief-description)
+  - [A Simple Diagram Of The User Flow](#a-simple-diagram-of-the-user-flow)
+  - [How We Divided Work](#how-we-divided-work)
+- [Section 2: Role and Feature Breakdown](#section-2-role-and-feature-breakdown)
+  - [Ivan (Foundational code (including home screen) and plant dynamics)](#ivan-foundational-code-including-home-screen-and-plant-dynamics)
+    - [Merge Requests](#merge-requests)
+  - [Guy Glossoti (Herbivore Dynamics)](#guy-glossoti-herbivore-dynamics)
+    - [Merge Request](#merge-request)
+  - [Zubair Abrahams (Predator Dynamics)](#zubair-abrahams-predator-dynamics)
+    - [Merge Request](#merge-request-1)
+  - [Finn (Animations)](#finn-animations)
+    - [Merge Request](#merge-request-2)
+- [Section 3: Collaboration and Workflow](#section-3-collaboration-and-workflow)
+  - [Branching and Merging Strategy](#branching-and-merging-strategy)
+  - [Commit Proof](#commit-proof)
+  - [Team Workflow Reflections](#team-workflow-reflections)
+    - [Guy's Comment](#guys-comment)
+    - [Zubair's Comment](#zubairs-comment)
+    - [Ivan's Comment](#ivans-comment)
+- [Product Screenshots](#product-screenshots)
+  - [Home Screen (With Existing Simulations)](#home-screen-with-existing-simulations)
+  - [New World Creation Page](#new-world-creation-page)
+  - [Start of a Simulation](#start-of-a-simulation)
+  - [After 34 Seconds](#after-34-seconds)
+  - [After 1 minute](#after-1-minute)
+  - [After 1 minute and 20 seconds](#after-1-minute-and-20-seconds)
+  - [After 1 minute and 40 seconds](#after-1-minute-and-40-seconds)
+  - [After 1 Minute 50 seconds](#after-1-minute-50-seconds)
+  - [After 2 minutes](#after-2-minutes)
+  - [After 3 Minutes](#after-3-minutes)
+  - [Graphs for 2 Minutes](#graphs-for-2-minutes)
+
 ## Section 1: System Design Overview
 
 ### Brief description
