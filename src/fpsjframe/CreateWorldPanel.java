@@ -67,11 +67,19 @@ public class CreateWorldPanel extends JPanel {
         JSlider preyMovement  = new JSlider(1, 10, 5);
         JSlider preySight     = new JSlider(1, 10, 5);
 
+        // ── Carnivore sliders ────────────────────────────────────────────────
+        JSlider carnAttack    = new JSlider(1, 10, 5);
+        JSlider carnDefense   = new JSlider(1, 10, 5);
+        JSlider carnMovement  = new JSlider(1, 10, 5);
+        JSlider carnSight     = new JSlider(1, 10, 5);
+
         // Config table
         gbc.gridy = row++;
         gbc.insets = new Insets(0, 18, 20, 18);
-        add(makeConfigTable(grassAttack, grassDefense, grassMovement, grassSight,
-                            preyAttack,  preyDefense,  preyMovement,  preySight), gbc);
+        add(makeConfigTable(
+                grassAttack, grassDefense, grassMovement, grassSight,
+                preyAttack,  preyDefense,  preyMovement,  preySight,
+                carnAttack,  carnDefense,  carnMovement,  carnSight), gbc);
 
         // Start button
         JButton startButton = new JButton("Begin Simulation");
@@ -85,7 +93,9 @@ public class CreateWorldPanel extends JPanel {
                     grassAttack.getValue(),   grassDefense.getValue(),
                     grassMovement.getValue(), grassSight.getValue(),
                     preyAttack.getValue(),    preyDefense.getValue(),
-                    preyMovement.getValue(),  preySight.getValue());
+                    preyMovement.getValue(),  preySight.getValue(),
+                    carnAttack.getValue(),    carnDefense.getValue(),
+                    carnMovement.getValue(),  carnSight.getValue());
             onWorldCreated.accept(w);
         });
 
@@ -97,7 +107,8 @@ public class CreateWorldPanel extends JPanel {
     // ── Table builder ─────────────────────────────────────────────────────────
 
     private JPanel makeConfigTable(JSlider gAtk, JSlider gDef, JSlider gSpd, JSlider gSight,
-                                   JSlider pAtk, JSlider pDef, JSlider pSpd, JSlider pSight) {
+                                   JSlider pAtk, JSlider pDef, JSlider pSpd, JSlider pSight,
+                                   JSlider cAtk, JSlider cDef, JSlider cSpd, JSlider cSight) {
         JPanel table = new JPanel(new BorderLayout(0, 0));
         table.setBorder(BorderFactory.createLineBorder(
                 UIManager.getColor("Component.borderColor"), 1, true));
@@ -117,12 +128,11 @@ public class CreateWorldPanel extends JPanel {
         }
         table.add(headerRow, BorderLayout.NORTH);
 
-        // Organism rows
+        // Organism rows — Carnivore now has live sliders
         JPanel[] sliderRows = {
-            makeTableRow("Grass",     new Color(80, 200, 80),  gAtk, gDef, gSpd, gSight),
-            makeTableRow("Herbivore", new Color(200, 145, 55), pAtk, pDef, pSpd, pSight),
-            makeTableRow("Carnivore", UIManager.getColor("Label.disabledForeground"),
-                         null, null, null, null),
+            makeTableRow("Grass",     new Color(80, 200, 80),   gAtk, gDef, gSpd, gSight),
+            makeTableRow("Herbivore", new Color(200, 145, 55),  pAtk, pDef, pSpd, pSight),
+            makeTableRow("Carnivore", new Color(220, 80,  60),  cAtk, cDef, cSpd, cSight),
         };
 
         JPanel body = new JPanel(new GridLayout(sliderRows.length, 1, 0, 0));

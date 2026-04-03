@@ -16,7 +16,8 @@ public class SimPanel extends JPanel {
 
     private final JLabel statusLabel;
     private final JLabel grassLabel;
-    private final JLabel preyLabel;   // NEW — shows live herbivore population
+    private final JLabel preyLabel;
+    private final JLabel carnLabel;   // carnivore population counter
     private final JLabel timeLabel;
     private final JButton pauseBtn;
     private final JButton graphsBtn;
@@ -46,13 +47,18 @@ public class SimPanel extends JPanel {
 
         preyLabel = new JLabel();
         preyLabel.setFont(new Font("Monospaced", Font.BOLD, 13));
-        preyLabel.setForeground(new Color(200, 145, 55));  // warm brown to match renderer
+        preyLabel.setForeground(new Color(200, 145, 55));
+
+        carnLabel = new JLabel();
+        carnLabel.setFont(new Font("Monospaced", Font.BOLD, 13));
+        carnLabel.setForeground(new Color(220, 80, 60));  // reddish to match renderer
 
         timeLabel = new JLabel();
         timeLabel.setFont(new Font("Monospaced", Font.PLAIN, 13));
 
         centerInfo.add(grassLabel);
         centerInfo.add(preyLabel);
+        centerInfo.add(carnLabel);
         centerInfo.add(timeLabel);
         topBar.add(centerInfo, BorderLayout.CENTER);
 
@@ -112,12 +118,15 @@ public class SimPanel extends JPanel {
                 super.paintComponent(g);
                 Graphics2D g2 = (Graphics2D) g;
                 drawGrid(g2);
-                // Grass renders in the top-left quadrant of each tile
+                // Grass — top-left quadrant
                 for (Grass grass : world.grassList)
                     grass.draw(g2, hoverRow, hoverCol);
-                // Prey renders in the top-right quadrant, moves freely
+                // Prey — top-right quadrant
                 for (Prey prey : world.preyList)
                     prey.draw(g2, hoverRow, hoverCol);
+                // Carnivores — bottom-right quadrant
+                for (Carnivore carn : world.carnList)
+                    carn.draw(g2, hoverRow, hoverCol);
             }
         };
         canvas.setBackground(Color.BLACK);
@@ -163,12 +172,10 @@ public class SimPanel extends JPanel {
     private void positionModal() {
         GraphModal modal = world.hud.graphModal();
         JLayeredPane layered = (JLayeredPane) modal.getParent();
-        if (layered == null)
-            return;
+        if (layered == null) return;
         int pw = layered.getWidth();
         int ph = layered.getHeight();
-        if (pw == 0 || ph == 0)
-            return;
+        if (pw == 0 || ph == 0) return;
         int margin = 40;
         modal.setBounds(margin, margin, pw - margin * 2, ph - margin * 2);
         layered.revalidate();
@@ -180,8 +187,9 @@ public class SimPanel extends JPanel {
         statusLabel.setText(world.getName());
         pauseBtn.setText(paused ? "Resume" : "Pause");
         pauseBtn.setForeground(paused ? new Color(200, 160, 40) : new Color(80, 200, 80));
-        grassLabel.setText("Grass: " + world.getGrassPopulation());
-        preyLabel.setText("Prey: "  + world.getPreyPopulation());
+        grassLabel.setText("Grass: "     + world.getGrassPopulation());
+        preyLabel.setText("Prey: "       + world.getPreyPopulation());
+        carnLabel.setText("Carnivores: " + world.getCarnivorePopulation());
         timeLabel.setText("⏱  " + world.getElapsedTime());
         graphsBtn.setForeground(world.hud.isGraphVisible() ? new Color(80, 200, 80) : null);
     }

@@ -73,7 +73,7 @@ public class WorldSelectScreen extends JPanel {
                 BorderFactory.createEmptyBorder(14, 18, 14, 18)));
         card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 200));
 
-        // LEFT: name + date only (status moves into pause button)
+        // LEFT: name + date
         JPanel left = new JPanel();
         left.setOpaque(false);
         left.setLayout(new BoxLayout(left, BoxLayout.Y_AXIS));
@@ -90,28 +90,16 @@ public class WorldSelectScreen extends JPanel {
         left.add(Box.createVerticalStrut(3));
         left.add(dateLabel);
 
-        // CENTER: inputs + population table with proper spanning headers
+        // CENTER: inputs + population table
         JPanel center = new JPanel();
         center.setOpaque(false);
         center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
 
-        // Section headers — INPUTS spans 4 cols, POPULATION spans 1
-        JPanel headerRow = new JPanel(new BorderLayout(0, 0));
-        headerRow.setOpaque(false);
-
-        // INPUTS header — takes 4/5 of the space
-        JPanel inputsHeader = new JPanel(new BorderLayout());
-        inputsHeader.setOpaque(false);
-        inputsHeader.add(sectionLabel("INPUTS"), BorderLayout.WEST);
-
-        // POPULATION header — takes 1/5
-        JPanel popHeader = new JPanel(new BorderLayout());
-        popHeader.setOpaque(false);
-        popHeader.add(sectionLabel("POPULATION"), BorderLayout.WEST);
-
-        JPanel headerSplit = new JPanel(new GridLayout(1, 6, 16, 0));
+        // Section/column headers spanning 7 columns
+        JPanel headerSplit = new JPanel(new GridLayout(1, 7, 16, 0));
         headerSplit.setOpaque(false);
         headerSplit.add(sectionLabel("INPUTS"));
+        headerSplit.add(new JLabel());
         headerSplit.add(new JLabel());
         headerSplit.add(new JLabel());
         headerSplit.add(new JLabel());
@@ -120,28 +108,54 @@ public class WorldSelectScreen extends JPanel {
         center.add(headerSplit);
         center.add(Box.createVerticalStrut(3));
 
-        // Sub-headers with full words
-        JPanel subHeader = new JPanel(new GridLayout(1, 6, 16, 0));
+        // Sub-headers
+        JPanel subHeader = new JPanel(new GridLayout(1, 7, 16, 0));
         subHeader.setOpaque(false);
-        for (String h : new String[] { "Organism", "Attack", "Defense", "Speed", "Sight", "Count" })
+        for (String h : new String[]{ "Organism", "Attack", "Defense", "Speed", "Sight", "", "Count" })
             subHeader.add(sectionLabel(h));
         center.add(subHeader);
         center.add(Box.createVerticalStrut(3));
 
-        // Data rows — organism name prepended
+        // Data rows
         String[][] inputRows = {
-                { "Grass", String.valueOf(world.attackPower), String.valueOf(world.defensePower),
-                        String.valueOf(world.movementPower), String.valueOf(world.sightRange),
-                        String.valueOf(world.getGrassPopulation()) },
-                { "Herbivore", "—", "—", "—", "—", "—" },
-                { "Carnivore", "—", "—", "—", "—", "—" }
+            {
+                "Grass",
+                String.valueOf(world.attackPower),
+                String.valueOf(world.defensePower),
+                String.valueOf(world.movementPower),
+                String.valueOf(world.sightRange),
+                "",
+                String.valueOf(world.getGrassPopulation())
+            },
+            {
+                "Herbivore",
+                String.valueOf(world.preyAttackPower),
+                String.valueOf(world.preyDefensePower),
+                String.valueOf(world.preyMovementPower),
+                String.valueOf(world.preySightRange),
+                "",
+                String.valueOf(world.getPreyPopulation())
+            },
+            {
+                "Carnivore",
+                String.valueOf(world.carnAttackPower),
+                String.valueOf(world.carnDefensePower),
+                String.valueOf(world.carnMovementPower),
+                String.valueOf(world.carnSightRange),
+                "",
+                String.valueOf(world.getCarnivorePopulation())
+            }
         };
-        Color[] colors = { new Color(80, 200, 80), null, null };
+        Color[] colors = {
+            new Color(80, 200, 80),    // grass green
+            new Color(200, 145, 55),   // herbivore brown
+            new Color(220, 80, 60)     // carnivore red
+        };
 
         for (int r = 0; r < inputRows.length; r++) {
-            JPanel row = new JPanel(new GridLayout(1, 6, 16, 0));
+            JPanel row = new JPanel(new GridLayout(1, 7, 16, 0));
             row.setOpaque(false);
-            Color c = colors[r] != null ? colors[r] : UIManager.getColor("Label.disabledForeground");
+            Color c = colors[r];
             for (String val : inputRows[r]) {
                 JLabel lbl = new JLabel(val);
                 lbl.setFont(new Font("Monospaced", Font.PLAIN, 12));
@@ -151,7 +165,7 @@ public class WorldSelectScreen extends JPanel {
             center.add(row);
         }
 
-        // RIGHT: buttons — pause button shows status + action together
+        // RIGHT: buttons
         JPanel buttons = new JPanel();
         buttons.setOpaque(false);
         buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS));
@@ -162,7 +176,6 @@ public class WorldSelectScreen extends JPanel {
         enterBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
         enterBtn.addActionListener(e -> enterWorld(world));
 
-        // Status + toggle in one button: "● Running — Pause" or "⏸ Paused — Resume"
         JButton pauseBtn = new JButton(running ? "Pause" : "Resume");
         pauseBtn.putClientProperty("JButton.buttonType", "borderless");
         pauseBtn.setForeground(running ? new Color(80, 200, 80) : new Color(200, 160, 40));
@@ -204,46 +217,10 @@ public class WorldSelectScreen extends JPanel {
         return card;
     }
 
-    private JPanel makeTable(String[] headers, String[][] rows, Color[] rowColors) {
-        int cols = headers.length;
-        JPanel table = new JPanel(new GridLayout(rows.length + 1, cols, 12, 3));
-        table.setOpaque(false);
-
-        // Header row
-        for (String h : headers) {
-            JLabel lbl = new JLabel(h);
-            lbl.setFont(new Font("Monospaced", Font.BOLD, 10));
-            lbl.setForeground(UIManager.getColor("Label.disabledForeground"));
-            table.add(lbl);
-        }
-
-        // Data rows
-        for (int r = 0; r < rows.length; r++) {
-            Color c = (rowColors != null && r < rowColors.length && rowColors[r] != null)
-                    ? rowColors[r]
-                    : UIManager.getColor("Label.disabledForeground");
-            for (int col = 0; col < cols; col++) {
-                JLabel lbl = new JLabel(rows[r][col]);
-                lbl.setFont(new Font("Monospaced", Font.PLAIN, 12));
-                lbl.setForeground(c);
-                table.add(lbl);
-            }
-        }
-        return table;
-    }
-
     private JLabel sectionLabel(String text) {
         JLabel l = new JLabel(text);
         l.setFont(new Font("Monospaced", Font.BOLD, 10));
         l.setForeground(UIManager.getColor("Label.disabledForeground"));
-        return l;
-    }
-
-    private JLabel statRow(String organism, String value, Color color) {
-        JLabel l = new JLabel(organism + ":  " + value);
-        l.setFont(new Font("Monospaced", Font.PLAIN, 12));
-        if (color != null)
-            l.setForeground(color);
         return l;
     }
 
