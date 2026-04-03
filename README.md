@@ -24,15 +24,7 @@ As the founder of the idea and the 1 with the most coding experience I, Ivan, to
 
 ## Section 2: Role and Feature Breakdown
 
-Member
-
-Responsability
-
-Reflection
-
-Ivan
-
-Foundational code (including home screen) and plant dynamics
+### Ivan (Foundational code (including home screen) and plant dynamics)
 
 Learning
 
@@ -42,7 +34,7 @@ Challenges
 
 Some team members made multiple branches which made it confusing which was their final branch. I had to ask them for clarity to resolve it. Also it seemed some of the team didn't understand my intent with branching, which was my mistake. So had to resolve some merge conflicts.
 
-Merge Requests
+#### Merge Requests
 
 I did multiple things because I kept having new ideas like the idea to add a home menu and then graphs, but I also wanted to keep the team up to date because my layer was foundational and urgent.
 
@@ -52,21 +44,17 @@ I did multiple things because I kept having new ideas like the idea to add a hom
 4.  [https://github.com/EMWCCN/prog5121-gro1-2026-ice-2-ecology/pull/4](https://www.google.com/url?q=https://github.com/EMWCCN/prog5121-gro1-2026-ice-2-ecology/pull/4&sa=D&source=editors&ust=1775238111810382&usg=AOvVaw2H6BGONyrY9fsmk-BX29a1)
 5.  [https://github.com/EMWCCN/prog5121-gro1-2026-ice-2-ecology/pull/5](https://www.google.com/url?q=https://github.com/EMWCCN/prog5121-gro1-2026-ice-2-ecology/pull/5&sa=D&source=editors&ust=1775238111810588&usg=AOvVaw32B6oT9mqIFAmQZcQOCfQd) 
 
-Guy Glossoti
-
-Herbivore Dynamics
+### Guy Glossoti (Herbivore Dynamics)
 
 Learning
 
 I added in the Prey.java and PreyRenderer.java files which implements the prey object within the simulation adding things such as tracking to a grass block to eating it and reproducing. A problem at first was having to understand the code my peers had handed to me and how we combatted this was the creation of a hand over doc so that I could read the code easier with descriptions of what each function/file does. Communication is a cornerstone of any group project and so after learning how to effectively communicate with a team I would increase the number of times I would speak to the team so that everyone is even more on top of things and there are less questions within the team.
 
-Merge Request
+#### Merge Request
 
 [https://github.com/EMWCCN/prog5121-gro1-2026-ice-2-ecology/pull/11/changes](https://www.google.com/url?q=https://github.com/EMWCCN/prog5121-gro1-2026-ice-2-ecology/pull/11/changes&sa=D&source=editors&ust=1775238111811802&usg=AOvVaw2ZBGGSFN2b0D-ee2S3Iswn) 
 
-Zubair Abrahams - ST10506538
-
- Predator Dynamics
+### Zubair Abrahams (Predator Dynamics)
 
 Learning
 
@@ -80,13 +68,11 @@ Challenges
 
 The only challenge I faced was implementing the Carnivore feature(s) i into the World.java file where i had to add carnList, getCarnivorePopulation(), spawnInitialCarnivores(), and carnivore ticking thing, i kept on getting errors until i got it right after a while.
 
-Merge Request
+#### Merge Request
 
 [https://github.com/EMWCCN/prog5121-gro1-2026-ice-2-ecology/pull/12](https://www.google.com/url?q=https://github.com/EMWCCN/prog5121-gro1-2026-ice-2-ecology/pull/12&sa=D&source=editors&ust=1775238111813646&usg=AOvVaw2_YOuzkCNfomiQka89selN) 
 
-Finn
-
-Animations
+### Finn (Animations)
 
 Learning
 
@@ -102,7 +88,7 @@ also why things like writing proper comments In your code are so important for t
 
 people in your team to understand what you have done.
 
-Merge Request
+#### Merge Request
 
 [https://github.com/EMWCCN/prog5121-gro1-2026-ice-2-ecology/pull/14/changes](https://www.google.com/url?q=https://github.com/EMWCCN/prog5121-gro1-2026-ice-2-ecology/pull/14/changes&sa=D&source=editors&ust=1775238111815128&usg=AOvVaw2HDeeDJ3AKKsnWHhSF-46F) 
 
@@ -118,19 +104,15 @@ As the 1 taking the lead I decided we should use gitflow branching practice inst
 
 ### Team Workflow Reflections
 
-Commenter
-
-Comment
-
-Guy
+#### Guy's Comment
 
 We were all over the place when it came to how we wanted our workflow until we all made our own branches and had a master. What could've gone better is maybe having more handover docs so people could understand the code more cuz I think u only did one
 
-Zubair
+#### Zubair's Comment
 
 I think we also weren't as coordinated, everyone just did there own thing when they wanted to not a lot of communication
 
-Ivan
+#### Ivan's Comment
 
 Definitely needed to explain branching to the team better.
 
