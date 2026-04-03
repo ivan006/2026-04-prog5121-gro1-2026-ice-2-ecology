@@ -14,17 +14,6 @@
   - [Commit Proof](#commit-proof)
   - [Team Workflow Reflections](#team-workflow-reflections)
 - [Product Screenshots](#product-screenshots)
-  - [Home Screen (With Existing Simulations)](#home-screen-with-existing-simulations)
-  - [New World Creation Page](#new-world-creation-page)
-  - [Start of a Simulation](#start-of-a-simulation)
-  - [After 34 Seconds](#after-34-seconds)
-  - [After 1 minute](#after-1-minute)
-  - [After 1 minute and 20 seconds](#after-1-minute-and-20-seconds)
-  - [After 1 minute and 40 seconds](#after-1-minute-and-40-seconds)
-  - [After 1 Minute 50 seconds](#after-1-minute-50-seconds)
-  - [After 2 minutes](#after-2-minutes)
-  - [After 3 Minutes](#after-3-minutes)
-  - [Graphs for 2 Minutes](#graphs-for-2-minutes)
 
 ## Section 1: System Design Overview
 
